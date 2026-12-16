@@ -1,2370 +1,848 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#5c3a21" id="themeColorMeta" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="كويز مي" id="appleTitleMeta" />
-  <title>كويز مي — Quiz Me</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;600;700&display=swap" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <style>
-    :root {
-      --brown-dark: #4a2e1b;
-      --brown-main: #6b4226;
-      --brown-light: #8d5b3c;
-      --baby-blue: #7dd3fc;
-      --baby-blue-deep: #0284c7;
-      --baby-blue-soft: #e0f2fe;
-      --cream-bg: #faf6ef;
-      --cream-card: #fffdf9;
-      --cream-alt: #f3eadc;
-      --border: #e3d5c1;
-      --text: #362214;
-      --text-muted: #7a5c46;
-      --header-grad: linear-gradient(135deg, #4a2e1b 0%, #6b4226 65%, #7c4d2d 100%);
-      --success: #15803d;
-      --success-bg: #f0fdf4;
-      --success-border: #86efac;
-      --danger: #dc2626;
-      --danger-bg: #fef2f2;
-      --danger-border: #fca5a5;
-      --chip-active-bg: #e0f2fe;
-      --input-bg: #fffdf9;
-      --app-font: 'Reem Kufi', 'Traditional Arabic', 'Amiri', serif;
-    }
-
-    body.dark-mode {
-      --brown-dark: #1c120c;
-      --brown-main: #c89d7c;
-      --brown-light: #e0b896;
-      --baby-blue: #7dd3fc;
-      --baby-blue-deep: #38bdf8;
-      --baby-blue-soft: rgba(125, 211, 252, 0.16);
-      --cream-bg: #17100b;
-      --cream-card: #231811;
-      --cream-alt: #2e2017;
-      --border: #473224;
-      --text: #faf3e8;
-      --text-muted: #cbb6a4;
-      --header-grad: linear-gradient(135deg, #1b110b 0%, #331f13 65%, #4a2e1b 100%);
-      --success: #4ade80;
-      --success-bg: rgba(74, 222, 128, 0.14);
-      --success-border: rgba(74, 222, 128, 0.35);
-      --danger: #f87171;
-      --danger-bg: rgba(248, 113, 113, 0.14);
-      --danger-border: rgba(248, 113, 113, 0.35);
-      --chip-active-bg: rgba(125, 211, 252, 0.18);
-      --input-bg: #1c130d;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-      font-family: var(--app-font);
-    }
-
-    body {
-      background-color: var(--cream-bg);
-      color: var(--text);
-      line-height: 1.65;
-      padding-bottom: 64px;
-      transition: background-color 0.35s ease, color 0.35s ease;
-    }
-
-    #splashScreen {
-      position: fixed;
-      inset: 0;
-      background: linear-gradient(135deg, #3a2314 0%, #6b4226 65%, #54331d 100%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      z-index: 9999;
-      transition: opacity 0.6s ease, visibility 0.6s ease, transform 0.6s ease;
-    }
-
-    #splashScreen.hide {
-      opacity: 0;
-      visibility: hidden;
-      transform: scale(1.05);
-      pointer-events: none;
-    }
-
-    .splash-emblem {
-      width: 96px;
-      height: 96px;
-      border-radius: 28px;
-      background: #faf6ef;
-      border: 4px solid #7dd3fc;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 2.7rem;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35), 0 0 0 8px rgba(125, 211, 252, 0.2);
-      animation: splashPop 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    .splash-title {
-      color: #bae6fd;
-      font-size: 2.5rem;
-      font-weight: 700;
-      margin-top: 16px;
-      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-    }
-
-    .splash-sub {
-      color: #faf6ef;
-      font-size: 1rem;
-      opacity: 0.92;
-      margin-top: 6px;
-    }
-
-    .splash-loader {
-      width: 145px;
-      height: 5px;
-      background: rgba(255, 255, 255, 0.22);
-      border-radius: 999px;
-      overflow: hidden;
-      margin-top: 22px;
-    }
-
-    .splash-loader-fill {
-      width: 0%;
-      height: 100%;
-      background: linear-gradient(90deg, #7dd3fc, #e0f2fe);
-      border-radius: 999px;
-      animation: splashBar 1.15s ease-out forwards;
-    }
-
-    @keyframes splashPop {
-      0% { transform: scale(0.4) rotate(-10deg); opacity: 0; }
-      70% { transform: scale(1.07) rotate(3deg); opacity: 1; }
-      100% { transform: scale(1) rotate(0deg); opacity: 1; }
-    }
-
-    @keyframes splashBar {
-      0% { width: 0%; }
-      100% { width: 100%; }
-    }
-
-    #celebrationCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      pointer-events: none;
-      z-index: 9998;
-    }
-
-    .celebration-toast {
-      position: fixed;
-      top: 24px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-120px) scale(0.85);
-      background: linear-gradient(135deg, #4a2e1b 0%, #6b4226 100%);
-      color: #bae6fd;
-      border: 2px solid #7dd3fc;
-      padding: 13px 24px;
-      border-radius: 999px;
-      font-size: 1.05rem;
-      font-weight: 700;
-      box-shadow: 0 14px 35px rgba(74, 46, 27, 0.45), 0 0 0 6px rgba(125, 211, 252, 0.22);
-      z-index: 9999;
-      opacity: 0;
-      pointer-events: none;
-      transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s ease;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      white-space: nowrap;
-    }
-
-    .celebration-toast.show {
-      transform: translateX(-50%) translateY(0) scale(1);
-      opacity: 1;
-    }
-
-    .header {
-      background: var(--header-grad);
-      color: #faf6ef;
-      padding: 18px 16px 32px;
-      border-bottom-left-radius: 28px;
-      border-bottom-right-radius: 28px;
-      border-bottom: 3.5px solid var(--baby-blue);
-      box-shadow: 0 8px 24px rgba(74, 46, 27, 0.25);
-    }
-
-    .header-toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      max-width: 860px;
-      margin: 0 auto 14px;
-      flex-wrap: wrap;
-    }
-
-    .toolbar-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .tool-btn, .tool-select {
-      background: rgba(250, 246, 239, 0.14);
-      border: 1px solid rgba(125, 211, 252, 0.55);
-      color: #faf6ef;
-      padding: 4px 12px;
-      border-radius: 12px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      height: 36px;
-    }
-
-    .tool-select {
-      padding: 0 10px;
-      outline: none;
-    }
-
-    .tool-select option {
-      background: #4a2e1b;
-      color: #faf6ef;
-    }
-
-    .tool-btn:hover, .tool-select:hover {
-      background: rgba(250, 246, 239, 0.25);
-    }
-
-    .theme-switch {
-      position: relative;
-      width: 74px;
-      height: 36px;
-      background: linear-gradient(135deg, #bae6fd 0%, #38bdf8 100%);
-      border-radius: 999px;
-      border: 2px solid #e0f2fe;
-      cursor: pointer;
-      padding: 0;
-      overflow: hidden;
-      transition: all 0.45s ease;
-      box-shadow: inset 0 2px 6px rgba(2, 132, 199, 0.25), 0 2px 8px rgba(0, 0, 0, 0.2);
-      flex-shrink: 0;
-    }
-
-    body.dark-mode .theme-switch {
-      background: linear-gradient(135deg, #2b1a10 0%, #4a2e1b 100%);
-      border-color: #7dd3fc;
-      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55), 0 0 12px rgba(125, 211, 252, 0.35);
-    }
-
-    .switch-stars {
-      position: absolute;
-      top: 7px;
-      left: 11px;
-      font-size: 11px;
-      color: #bae6fd;
-      opacity: 0;
-      transform: translateY(-8px) scale(0.5);
-      transition: all 0.45s ease;
-      pointer-events: none;
-      letter-spacing: 2px;
-    }
-
-    body.dark-mode .switch-stars {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
-
-    .switch-clouds {
-      position: absolute;
-      top: 8px;
-      right: 10px;
-      font-size: 12px;
-      color: #ffffff;
-      opacity: 0.95;
-      transition: all 0.45s ease;
-      pointer-events: none;
-    }
-
-    body.dark-mode .switch-clouds {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-
-    .switch-knob {
-      position: absolute;
-      top: 3px;
-      left: 4px;
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      background: #fef08a;
-      box-shadow: 0 0 10px #fef08a, 0 2px 5px rgba(0, 0, 0, 0.25);
-      transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.45s ease;
-    }
-
-    .switch-knob::after {
-      content: '';
-      position: absolute;
-      top: -3px;
-      right: -3px;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: #331f13;
-      transform: scale(0);
-      opacity: 0;
-      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s ease;
-    }
-
-    body.dark-mode .switch-knob {
-      transform: translateX(36px) rotate(-25deg);
-      background: #e0f2fe;
-      box-shadow: 0 0 12px rgba(125, 211, 252, 0.85);
-    }
-
-    body.dark-mode .switch-knob::after {
-      transform: scale(1);
-      opacity: 1;
-    }
-
-    .header-main {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      max-width: 860px;
-      margin: 0 auto;
-      flex-wrap: wrap;
-    }
-
-    .brand-title {
-      font-size: 1.95rem;
-      font-weight: 700;
-      line-height: 1.25;
-      color: #bae6fd;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
-    }
-
-    .header-sub {
-      font-size: 0.94rem;
-      opacity: 0.94;
-      margin-top: 4px;
-      color: #faf6ef;
-    }
-
-    .header-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .btn-header {
-      background: rgba(250, 246, 239, 0.16);
-      border: 1px solid rgba(125, 211, 252, 0.55);
-      color: #faf6ef;
-      padding: 8px 14px;
-      border-radius: 12px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .btn-header.primary-action {
-      background: #7dd3fc;
-      color: #3a2314;
-      border-color: #e0f2fe;
-      font-weight: 700;
-      box-shadow: 0 3px 12px rgba(125, 211, 252, 0.35);
-    }
-
-    .btn-header:hover {
-      transform: translateY(-1px);
-      opacity: 0.94;
-    }
-
-    .container {
-      max-width: 860px;
-      margin: -18px auto 0;
-      padding: 0 14px;
-    }
-
-    .widgets-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    @media (max-width: 640px) {
-      .widgets-grid { grid-template-columns: 1fr; }
-    }
-
-    .widget-card {
-      background: var(--cream-card);
-      border-radius: 18px;
-      padding: 14px 16px;
-      border: 1.5px solid var(--border);
-      box-shadow: 0 4px 14px rgba(74, 46, 27, 0.06);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .stat-box-title {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .stat-box-val {
-      font-size: 1.2rem;
-      font-weight: 700;
-      color: var(--brown-main);
-    }
-
-    .stat-box-sub {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-    }
-
-    .baby-badge {
-      background: var(--baby-blue-soft);
-      color: var(--baby-blue-deep);
-      font-weight: 700;
-      font-size: 1.15rem;
-      padding: 8px 14px;
-      border-radius: 14px;
-      border: 1.5px solid var(--baby-blue);
-      text-align: center;
-      min-width: 74px;
-    }
-
-    .pomo-box {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      width: 100%;
-      gap: 10px;
-    }
-
-    .pomo-mode-tabs {
-      display: flex;
-      gap: 5px;
-      margin-bottom: 4px;
-      align-items: center;
-    }
-
-    .pomo-tab {
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 2px 9px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--cream-alt);
-      color: var(--text-muted);
-      cursor: pointer;
-    }
-
-    .pomo-tab.active {
-      background: var(--brown-main);
-      color: #faf6ef;
-      border-color: var(--brown-main);
-    }
-
-    body.dark-mode .pomo-tab.active {
-      background: var(--baby-blue);
-      color: #231811;
-      border-color: var(--baby-blue);
-    }
-
-    .pomo-time {
-      font-size: 1.5rem;
-      font-weight: 700;
-      color: var(--text);
-      line-height: 1.2;
-    }
-
-    .pomo-controls {
-      display: flex;
-      gap: 6px;
-    }
-
-    .pomo-btn {
-      padding: 6px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--cream-alt);
-      color: var(--text);
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .pomo-btn.start {
-      background: var(--brown-main);
-      color: #faf6ef;
-      border-color: var(--brown-main);
-    }
-
-    body.dark-mode .pomo-btn.start {
-      background: var(--baby-blue);
-      color: #231811;
-      border-color: var(--baby-blue);
-    }
-
-    .pomo-settings-btn {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      border-radius: 8px;
-      padding: 2px 7px;
-      font-size: 0.78rem;
-      cursor: pointer;
-    }
-
-    .pomo-custom-panel {
-      display: none;
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px dashed var(--border);
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
-    .pomo-custom-panel.open { display: flex; }
-
-    .pomo-custom-panel input {
-      width: 58px;
-      padding: 3px 6px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--input-bg);
-      color: var(--text);
-      text-align: center;
-    }
-
-    .utility-bar {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
-
-    .util-btn {
-      background: var(--cream-card);
-      border: 1.5px solid var(--border);
-      color: var(--text);
-      padding: 7px 13px;
-      border-radius: 12px;
-      font-size: 0.86rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      transition: all 0.2s;
-    }
-
-    .util-btn:hover, .util-btn.active-tab {
-      border-color: var(--baby-blue-deep);
-      background: var(--baby-blue-soft);
-      color: var(--baby-blue-deep);
-    }
-
-    .card-panel {
-      background: var(--cream-card);
-      border-radius: 22px;
-      padding: 20px;
-      border: 1.5px solid var(--border);
-      box-shadow: 0 5px 18px rgba(74, 46, 27, 0.06);
-      margin-bottom: 16px;
-    }
-
-    .section-heading {
-      font-size: 1.22rem;
-      font-weight: 700;
-      color: var(--brown-main);
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .upload-dropzone {
-      border: 2px dashed var(--baby-blue-deep);
-      background: var(--baby-blue-soft);
-      border-radius: 16px;
-      padding: 20px 16px;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.2s;
-      margin-bottom: 14px;
-    }
-
-    .upload-dropzone:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.14);
-    }
-
-    .upload-dropzone-icon {
-      font-size: 2.1rem;
-      margin-bottom: 4px;
-    }
-
-    .upload-dropzone-title {
-      font-weight: 700;
-      font-size: 1rem;
-      color: var(--baby-blue-deep);
-    }
-
-    .upload-dropzone-sub {
-      font-size: 0.84rem;
-      color: var(--text-muted);
-    }
-
-    .form-grid-3 {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    @media (max-width: 600px) {
-      .form-grid-3 { grid-template-columns: 1fr; }
-    }
-
-    .field-group {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .field-group label {
-      font-size: 0.88rem;
-      font-weight: 700;
-      color: var(--text);
-    }
-
-    input[type="text"], input[type="number"], select, textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
-      font-size: 0.94rem;
-      background: var(--input-bg);
-      color: var(--text);
-    }
-
-    textarea {
-      min-height: 150px;
-      resize: vertical;
-      line-height: 1.65;
-    }
-
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--baby-blue-deep);
-    }
-
-    .btn-generate {
-      width: 100%;
-      background: linear-gradient(135deg, #4a2e1b 0%, #6b4226 100%);
-      color: #bae6fd;
-      border: 2px solid #7dd3fc;
-      padding: 13px 20px;
-      border-radius: 14px;
-      font-size: 1.08rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.2s;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      box-shadow: 0 6px 18px rgba(74, 46, 27, 0.22);
-    }
-
-    .btn-generate:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 8px 22px rgba(74, 46, 27, 0.3);
-    }
-
-    .quiz-top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding-bottom: 12px;
-      margin-bottom: 14px;
-      border-bottom: 1.5px solid var(--border);
-    }
-
-    .quiz-progress-wrap {
-      margin-bottom: 16px;
-    }
-
-    .quiz-progress-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.88rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-    }
-
-    .progress-bar-bg {
-      width: 100%;
-      height: 12px;
-      background: var(--cream-alt);
-      border-radius: 999px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-    }
-
-    .progress-bar-fill {
-      height: 100%;
-      background: linear-gradient(90deg, #6b4226, #38bdf8);
-      border-radius: 999px;
-      transition: width 0.35s ease;
-      width: 0%;
-    }
-
-    .q-type-pill {
-      display: inline-block;
-      background: var(--baby-blue-soft);
-      color: var(--baby-blue-deep);
-      border: 1px solid var(--baby-blue);
-      padding: 3px 12px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      margin-bottom: 10px;
-    }
-
-    .question-text {
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: var(--text);
-      margin-bottom: 16px;
-      line-height: 1.7;
-    }
-
-    .options-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .option-btn {
-      width: 100%;
-      text-align: inherit;
-      background: var(--cream-alt);
-      border: 1.5px solid var(--border);
-      color: var(--text);
-      padding: 12px 15px;
-      border-radius: 14px;
-      font-size: 0.98rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .option-btn:hover:not(:disabled) {
-      border-color: var(--baby-blue-deep);
-      background: var(--baby-blue-soft);
-    }
-
-    .option-btn.correct {
-      background: var(--success-bg);
-      border-color: var(--success-border);
-      color: var(--success);
-    }
-
-    .option-btn.wrong {
-      background: var(--danger-bg);
-      border-color: var(--danger-border);
-      color: var(--danger);
-    }
-
-    .option-letter {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      background: var(--cream-card);
-      border: 1px solid var(--border);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 0.86rem;
-      flex-shrink: 0;
-    }
-
-    .fill-blank-box {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .fill-blank-box input {
-      flex: 1;
-      min-width: 200px;
-      font-size: 1rem;
-      font-weight: 700;
-    }
-
-    .feedback-box {
-      margin-top: 14px;
-      padding: 12px 15px;
-      border-radius: 14px;
-      font-size: 0.92rem;
-      display: none;
-    }
-
-    .feedback-box.show { display: block; }
-    .feedback-box.ok {
-      background: var(--success-bg);
-      border: 1px solid var(--success-border);
-      color: var(--success);
-    }
-    .feedback-box.err {
-      background: var(--danger-bg);
-      border: 1px solid var(--danger-border);
-      color: var(--danger);
-    }
-
-    .quiz-nav-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 18px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-      gap: 10px;
-    }
-
-    .btn-nav {
-      padding: 9px 18px;
-      border-radius: 12px;
-      border: 1.5px solid var(--border);
-      background: var(--cream-alt);
-      color: var(--text);
-      font-weight: 700;
-      font-size: 0.92rem;
-      cursor: pointer;
-    }
-
-    .btn-nav.primary {
-      background: var(--brown-main);
-      color: #faf6ef;
-      border-color: var(--baby-blue);
-    }
-
-    body.dark-mode .btn-nav.primary {
-      background: var(--baby-blue);
-      color: #231811;
-    }
-
-    .btn-nav:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .result-hero {
-      text-align: center;
-      padding: 16px 10px 20px;
-    }
-
-    .score-circle {
-      width: 118px;
-      height: 118px;
-      border-radius: 50%;
-      margin: 0 auto 14px;
-      background: var(--baby-blue-soft);
-      border: 4px solid var(--baby-blue-deep);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      color: var(--brown-main);
-    }
-
-    .score-circle .pct { font-size: 1.7rem; line-height: 1.1; }
-    .score-circle .frac { font-size: 0.88rem; color: var(--text-muted); }
-
-    .review-item {
-      background: var(--cream-alt);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 13px 15px;
-      margin-bottom: 10px;
-    }
-
-    .review-item.is-correct { border-right: 4px solid var(--success); }
-    .review-item.is-wrong { border-right: 4px solid var(--danger); }
-
-    .history-card {
-      background: var(--cream-alt);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px 15px;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .tour-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 10000;
-      pointer-events: none;
-      display: none;
-    }
-    .tour-overlay.active {
-      display: block;
-      pointer-events: auto;
-    }
-    .tour-spotlight {
-      position: fixed;
-      border-radius: 14px;
-      box-shadow: 0 0 0 9999px rgba(27, 17, 11, 0.76), 0 0 0 3px #7dd3fc, 0 0 22px rgba(125, 211, 252, 0.7);
-      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-      pointer-events: none;
-      z-index: 10001;
-    }
-    .tour-popover {
-      position: fixed;
-      width: min(330px, calc(100vw - 28px));
-      background: var(--cream-card);
-      color: var(--text);
-      border: 2px solid #7dd3fc;
-      border-radius: 18px;
-      padding: 16px 18px;
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
-      z-index: 10002;
-    }
-    .tour-step-badge {
-      display: inline-block;
-      background: var(--baby-blue-soft);
-      color: var(--baby-blue-deep);
-      border: 1px solid var(--baby-blue);
-      font-size: 0.78rem;
-      font-weight: 700;
-      padding: 2px 10px;
-      border-radius: 999px;
-      margin-bottom: 8px;
-    }
-    .tour-title {
-      font-size: 1.06rem;
-      font-weight: 700;
-      color: var(--brown-main);
-      margin-bottom: 6px;
-    }
-    .tour-desc {
-      font-size: 0.9rem;
-      color: var(--text);
-      line-height: 1.55;
-      margin-bottom: 14px;
-    }
-    .tour-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-top: 1px solid var(--border);
-      padding-top: 10px;
-    }
-    .tour-btn {
-      padding: 6px 13px;
-      border-radius: 10px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: var(--cream-alt);
-      color: var(--text);
-    }
-    .tour-btn.primary {
-      background: var(--brown-main);
-      color: #faf6ef;
-      border-color: var(--baby-blue);
-    }
-    .tour-btn.skip {
-      background: transparent;
-      border-color: transparent;
-      color: var(--text-muted);
-    }
-
-    .footer-note {
-      text-align: center;
-      font-size: 0.86rem;
-      color: var(--text-muted);
-      margin-top: 24px;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Me - كويز مي</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        :root {
+            --bg-cream: #FAF6F0;
+            --card-white: #FFFFFF;
+            --primary-brown: #5C4033;
+            --secondary-brown: #8B6F5C;
+            --accent-baby-blue: #89CFF0;
+            --accent-baby-blue-dark: #5BA8D0;
+            --text-dark: #2C221E;
+            --text-muted: #6E5D54;
+            --border-color: #E5DCD3;
+            --success-bg: #E6F4EA;
+            --success-text: #1E8E3E;
+            --error-bg: #FCE8E6;
+            --error-text: #D93025;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-cream);
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.6;
+        }
+
+        header {
+            background-color: var(--primary-brown);
+            color: var(--bg-cream);
+            padding: 1.5rem 1rem;
+            text-align: center;
+            border-bottom: 4px solid var(--accent-baby-blue);
+            box-shadow: 0 2px 8px rgba(92, 64, 51, 0.15);
+        }
+
+        header h1 {
+            font-size: 2rem;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.25rem;
+        }
+
+        header p {
+            color: var(--accent-baby-blue);
+            font-size: 0.95rem;
+        }
+
+        main {
+            flex: 1;
+            max-width: 850px;
+            width: 100%;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .card {
+            background: var(--card-white);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.75rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 12px rgba(92, 64, 51, 0.06);
+        }
+
+        .section-title {
+            color: var(--primary-brown);
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border-bottom: 2px solid var(--bg-cream);
+            padding-bottom: 0.5rem;
+        }
+
+        .upload-zone {
+            border: 2px dashed var(--accent-baby-blue-dark);
+            background-color: rgba(137, 207, 240, 0.08);
+            border-radius: 12px;
+            padding: 2rem 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-bottom: 1rem;
+        }
+
+        .upload-zone:hover {
+            background-color: rgba(137, 207, 240, 0.18);
+            border-color: var(--primary-brown);
+        }
+
+        .upload-zone input[type="file"] {
+            display: none;
+        }
+
+        .file-badge {
+            display: inline-block;
+            background: var(--accent-baby-blue);
+            color: var(--primary-brown);
+            font-weight: bold;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+        }
+
+        textarea, input[type="text"], input[type="password"], select {
+            width: 100%;
+            padding: 0.85rem;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background-color: var(--bg-cream);
+            color: var(--text-dark);
+            font-size: 0.95rem;
+            transition: border-color 0.2s;
+        }
+
+        textarea:focus, input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent-baby-blue-dark);
+            background-color: var(--card-white);
+        }
+
+        textarea {
+            min-height: 140px;
+            resize: vertical;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--secondary-brown);
+            margin-bottom: 0.35rem;
+        }
+
+        .api-accordion {
+            margin-top: 1rem;
+            border-top: 1px solid var(--border-color);
+            padding-top: 1rem;
+        }
+
+        .api-toggle {
+            background: none;
+            border: none;
+            color: var(--secondary-brown);
+            font-size: 0.85rem;
+            cursor: pointer;
+            text-decoration: underline;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .api-box {
+            display: none;
+            margin-top: 0.75rem;
+            padding: 1rem;
+            background: var(--bg-cream);
+            border-radius: 10px;
+        }
+
+        .api-box.active {
+            display: block;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-brown);
+            color: var(--card-white);
+            border: none;
+            padding: 0.95rem 1.75rem;
+            border-radius: 12px;
+            font-size: 1.05rem;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 1.25rem;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 3px 8px rgba(92, 64, 51, 0.2);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--secondary-brown);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.99);
+        }
+
+        .btn-secondary {
+            background-color: var(--accent-baby-blue);
+            color: var(--primary-brown);
+            border: none;
+            padding: 0.65rem 1.25rem;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--accent-baby-blue-dark);
+            color: var(--card-white);
+        }
+
+        /* Quiz Container */
+        #quizSection {
+            display: none;
+        }
+
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 10px;
+            background-color: var(--border-color);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background-color: var(--accent-baby-blue-dark);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .question-card {
+            background: var(--card-white);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 1.5rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .question-badge {
+            display: inline-block;
+            background: var(--bg-cream);
+            color: var(--primary-brown);
+            border: 1px solid var(--border-color);
+            padding: 0.2rem 0.65rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 0.75rem;
+        }
+
+        .question-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-dark);
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+        }
+
+        .option-btn {
+            text-align: right;
+            padding: 0.85rem 1rem;
+            border: 1.5px solid var(--border-color);
+            border-radius: 10px;
+            background: var(--bg-cream);
+            color: var(--text-dark);
+            font-size: 0.98rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--accent-baby-blue-dark);
+            background: rgba(137, 207, 240, 0.15);
+        }
+
+        .option-btn.correct {
+            background-color: var(--success-bg);
+            border-color: var(--success-text);
+            color: var(--success-text);
+            font-weight: bold;
+        }
+
+        .option-btn.wrong {
+            background-color: var(--error-bg);
+            border-color: var(--error-text);
+            color: var(--error-text);
+        }
+
+        .fill-blank-row {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .fill-blank-row input {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .feedback-msg {
+            margin-top: 0.85rem;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .feedback-msg.show {
+            display: block;
+        }
+
+        .feedback-msg.correct {
+            background-color: var(--success-bg);
+            color: var(--success-text);
+        }
+
+        .feedback-msg.wrong {
+            background-color: var(--error-bg);
+            color: var(--error-text);
+        }
+
+        .score-box {
+            text-align: center;
+            padding: 2rem;
+            background: linear-gradient(135deg, var(--primary-brown), var(--secondary-brown));
+            color: var(--card-white);
+            border-radius: 16px;
+            margin-top: 1.5rem;
+            display: none;
+        }
+
+        .score-box h2 {
+            font-size: 1.8rem;
+            color: var(--accent-baby-blue);
+            margin-bottom: 0.5rem;
+        }
+
+        .loader {
+            display: none;
+            text-align: center;
+            padding: 1.5rem;
+            color: var(--primary-brown);
+            font-weight: bold;
+        }
+
+        footer {
+            background-color: var(--primary-brown);
+            color: var(--bg-cream);
+            text-align: center;
+            padding: 1.25rem;
+            margin-top: auto;
+            font-size: 0.95rem;
+            border-top: 3px solid var(--accent-baby-blue);
+        }
+
+        footer span {
+            color: var(--accent-baby-blue);
+            font-weight: bold;
+        }
+
+        [dir="ltr"] .option-btn {
+            text-align: left;
+        }
+    </style>
 </head>
 <body>
 
-  <div id="splashScreen">
-    <div class="splash-emblem">🧠</div>
-    <div class="splash-title" id="splashTitle">كويز مي</div>
-    <div class="splash-sub" id="splashSub">حوّل محاضراتك لاختبارات ذكية فوراً</div>
-    <div class="splash-loader"><div class="splash-loader-fill"></div></div>
-  </div>
+<header>
+    <h1>Quiz Me | كويز مي</h1>
+    <p>حوّل محاضراتك وملفاتك إلى اختبارات تفاعلية ذكية في ثوانٍ</p>
+</header>
 
-  <canvas id="celebrationCanvas"></canvas>
-  <div id="celebrationToast" class="celebration-toast">🎉 <span id="celebrationToastText"></span></div>
+<main>
+    <!-- Setup Card -->
+    <div class="card" id="setupSection">
+        <h2 class="section-title">1. أضف محتوى المحاضرة</h2>
+        
+        <label class="upload-zone" for="fileInput">
+            <div>اضغط هنا لرفع ملف (PDF أو TXT) أو اسحب الملف وأفلته</div>
+            <small style="color: var(--text-muted);">يتم استخراج النص تلقائياً داخل المتصفح</small>
+            <div id="fileNameDisplay"></div>
+            <input type="file" id="fileInput" accept=".pdf,.txt">
+        </label>
 
-  <div class="header">
-    <div class="header-toolbar">
-      <div class="toolbar-group">
-        <select class="tool-select" id="langSelect" onchange="changeLanguage(this.value)" title="Language">
-          <option value="ar">🌐 العربية</option>
-          <option value="en">🌐 English</option>
-          <option value="fr">🌐 Français</option>
-        </select>
-        <button class="tool-btn" id="installPwaBtn" onclick="triggerInstallPWA()" style="display:none;">📲 <span data-i18n="installApp">تثبيت التطبيق</span></button>
-      </div>
+        <textarea id="lectureText" placeholder="أو الصق نص المحاضرة هنا مباشرة..."></textarea>
 
-      <div class="toolbar-group">
-        <button class="tool-btn" id="replayTourBtn" onclick="startOnboardingTour(true)">❓ <span data-i18n="tourBtn">شرح الأزرار</span></button>
-        <button class="theme-switch" id="darkModeSwitch" onclick="toggleDarkMode()" aria-label="Toggle Dark Mode">
-          <span class="switch-stars">✦ ✧</span>
-          <span class="switch-clouds">☁</span>
-          <span class="switch-knob"></span>
-        </button>
-      </div>
-    </div>
-
-    <div class="header-main">
-      <div>
-        <h1 class="brand-title" data-i18n="appName">كويز مي</h1>
-        <p class="header-sub" data-i18n="appSubtitle">ارفع ملف المحاضرة أو الصق النص واختبر نفسك فوراً بدون إنترنت</p>
-      </div>
-      <div class="header-actions">
-        <button class="btn-header primary-action" id="newQuizTopBtn" onclick="switchView('generator')">✨ <span data-i18n="newQuizBtn">اختبار جديد</span></button>
-        <button class="btn-header" id="historyTopBtn" onclick="switchView('history')">📊 <span data-i18n="historyBtn">سجل الدرجات</span></button>
-      </div>
-    </div>
-  </div>
-
-  <div class="container">
-    <div class="widgets-grid" id="widgetsSection">
-      <div class="widget-card">
-        <div>
-          <div class="stat-box-title" data-i18n="statsWidgetTitle">🏆 ملخص مستواك</div>
-          <div class="stat-box-val" id="avgScoreDisplay">0%</div>
-          <div class="stat-box-sub" id="totalQuizzesDisplay">0 اختبارات مكتملة</div>
-        </div>
-        <div class="baby-badge" id="bestStreakBadge">0 🔥</div>
-      </div>
-
-      <div class="widget-card" style="flex-direction: column; align-items: stretch;">
-        <div class="pomo-box">
-          <div>
-            <div class="pomo-mode-tabs">
-              <button class="pomo-tab active" id="pomoFocusTab" onclick="setPomoMode('focus')">تركيز 25د</button>
-              <button class="pomo-tab" id="pomoBreakTab" onclick="setPomoMode('break')">راحة 5د</button>
-              <button class="pomo-settings-btn" onclick="togglePomoSettings()">⚙️ <span data-i18n="pomoEdit">تعديل</span></button>
+        <div class="controls-grid">
+            <div class="control-group">
+                <label for="questionType">نوع الأسئلة</label>
+                <select id="questionType">
+                    <option value="mixed">متنوع (اختياري + صح/خطأ + أكمل)</option>
+                    <option value="mcq">اختيار من متعدد (MCQ)</option>
+                    <option value="tf">صح أم خطأ (True / False)</option>
+                    <option value="fill">أكمل الفراغ (Fill in the blank)</option>
+                </select>
             </div>
-            <div class="pomo-time" id="pomoDisplay">25:00</div>
-          </div>
-          <div class="pomo-controls">
-            <button class="pomo-btn start" id="pomoStartBtn" onclick="togglePomo()" data-i18n="pomoStart">ابدأ</button>
-            <button class="pomo-btn" onclick="resetPomo()" data-i18n="pomoReset">إعادة</button>
-          </div>
+
+            <div class="control-group">
+                <label for="questionCount">عدد الأسئلة</label>
+                <select id="questionCount">
+                    <option value="5">5 أسئلة</option>
+                    <option value="10" selected>10 أسئلة</option>
+                    <option value="15">15 سؤال</option>
+                    <option value="20">20 سؤال</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="quizLang">لغة الأسئلة</label>
+                <select id="quizLang">
+                    <option value="auto">تلقائي (حسب لغة النص)</option>
+                    <option value="en">English (إنجليزي)</option>
+                    <option value="ar">العربية</option>
+                </select>
+            </div>
         </div>
-        <div class="pomo-custom-panel" id="pomoCustomPanel">
-          <label><span data-i18n="pomoStudyLbl">مذاكرة (د):</span> <input type="number" id="customFocusInput" min="1" max="180" value="25" /></label>
-          <label><span data-i18n="pomoBreakLbl">راحة (د):</span> <input type="number" id="customBreakInput" min="1" max="60" value="5" /></label>
-          <button class="pomo-btn start" onclick="savePomoDurations()" data-i18n="saveBtn">حفظ</button>
+
+        <div class="api-accordion">
+            <button type="button" class="api-toggle" onclick="toggleApiBox()">⚙️ إعدادات الذكاء الاصطناعي المتقدم (Gemini API اختياري)</button>
+            <div class="api-box" id="apiBox">
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;">
+                    التطبيق يعمل <strong>مجاناً بدون مفتاح</strong> عبر المحرك المحلي الذكي. إذا أردت توليد أسئلة أعمق باستخدام Gemini API، أدخل مفتاحك هنا (يُحفظ محلياً في متصفحك فقط):
+                </p>
+                <input type="password" id="geminiApiKey" placeholder="AIzaSy...">
+            </div>
         </div>
-      </div>
+
+        <button type="button" class="btn-primary" onclick="startQuizGeneration()">ابدأ الاختبار الآن 🚀</button>
+        <div class="loader" id="loader">جاري تحليل النص وتجهيز الأسئلة... ⏳</div>
     </div>
 
-    <div class="utility-bar" id="utilityBarSection">
-      <button class="util-btn" onclick="exportBackupJSON()">💾 <span data-i18n="exportJson">نسخة احتياطية</span></button>
-      <button class="util-btn" onclick="document.getElementById('importFileInput').click()">📂 <span data-i18n="importJson">استعادة نسخة</span></button>
-      <button class="util-btn" id="exportResultPngBtn" onclick="exportQuizResultPNG()" style="display:none;">🖼️ <span data-i18n="exportPng">حفظ النتيجة كصورة</span></button>
-      <input type="file" id="importFileInput" accept=".json" style="display:none;" onchange="importBackupJSON(event)" />
+    <!-- Quiz Display Section -->
+    <div id="quizSection">
+        <div class="card">
+            <div class="quiz-header">
+                <h2 class="section-title" style="border:none; margin:0;">الاختبار التفاعلي</h2>
+                <span id="progressText" style="font-weight:bold; color:var(--primary-brown);">0 / 0</span>
+                <button type="button" class="btn-secondary" onclick="resetApp()">اختبار جديد ↺</button>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progressBar"></div>
+            </div>
+
+            <div id="questionsContainer"></div>
+
+            <div class="score-box" id="scoreBox">
+                <h2>نتيجتك النهائية</h2>
+                <p id="scoreValue" style="font-size: 2.2rem; font-weight: bold; margin: 0.5rem 0;"></p>
+                <p id="scoreMessage"></p>
+                <button type="button" class="btn-secondary" style="margin-top: 1rem;" onclick="resetApp()">إنشاء اختبار آخر</button>
+            </div>
+        </div>
     </div>
+</main>
 
-    <div id="viewGenerator" class="card-panel">
-      <div class="section-heading">📄 <span data-i18n="genHeading">إعداد الاختبار من المحاضرة</span></div>
+<footer>
+    Created by <span>Abu Bakr ElShaar</span> | Quiz Me Platform
+</footer>
 
-      <div class="upload-dropzone" id="uploadDropzone" onclick="document.getElementById('lectureFileInput').click()">
-        <div class="upload-dropzone-icon">📎</div>
-        <div class="upload-dropzone-title" data-i18n="uploadTitle">اضغط لرفع ملف المحاضرة (PDF أو TXT)</div>
-        <div class="upload-dropzone-sub" id="uploadStatusText" data-i18n="uploadSub">أو الصق نص المحاضرة مباشرة في المربع بالأسفل</div>
-        <input type="file" id="lectureFileInput" accept=".pdf,.txt,.md" style="display:none;" onchange="handleLectureFileUpload(event)" />
-      </div>
-
-      <div class="field-group" style="margin-bottom: 12px;">
-        <label data-i18n="quizTitleLabel">عنوان الاختبار / اسم المحاضرة</label>
-        <input type="text" id="quizTitleInput" data-i18n-placeholder="quizTitlePlaceholder" placeholder="مثلاً: Clinical Pharmacy - Lecture 1" />
-      </div>
-
-      <div class="field-group" style="margin-bottom: 14px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <label data-i18n="lectureTextLabel">محتوى المحاضرة (عربي أو إنجليزي)</label>
-          <button type="button" class="pomo-settings-btn" onclick="loadSampleLecture()">✨ <span data-i18n="loadSampleBtn">تجربة بنص جاهز</span></button>
-        </div>
-        <textarea id="lectureTextInput" data-i18n-placeholder="lectureTextPlaceholder" placeholder="الصق هنا فقرات المحاضرة، التعريفات، النقاط المهمة، أو ارفع ملف PDF ليتم استخراج النص تلقائياً..."></textarea>
-      </div>
-
-      <div class="form-grid-3">
-        <div class="field-group">
-          <label data-i18n="qTypeLabel">نوع الأسئلة</label>
-          <select id="qTypeSelect">
-            <option value="mixed" data-i18n="typeMixed">كوكتيل شامل (الكل)</option>
-            <option value="mcq" data-i18n="typeMcq">اختيار من متعدد (MCQ)</option>
-            <option value="tf" data-i18n="typeTf">صح أم خطأ (True/False)</option>
-            <option value="fill" data-i18n="typeFill">أكمل الفراغ (Fill in Blank)</option>
-          </select>
-        </div>
-
-        <div class="field-group">
-          <label data-i18n="qCountLabel">عدد الأسئلة</label>
-          <select id="qCountSelect">
-            <option value="5">5</option>
-            <option value="10" selected>10</option>
-            <option value="15">15</option>
-            <option value="20">20</option>
-            <option value="30">30</option>
-          </select>
-        </div>
-
-        <div class="field-group">
-          <label data-i18n="examTimerLabel">مؤقت الامتحان</label>
-          <select id="examTimerSelect">
-            <option value="0" data-i18n="timerOff">بدون مؤقت</option>
-            <option value="5">5 دقائق / min</option>
-            <option value="10">10 دقائق / min</option>
-            <option value="15">15 دقيقة / min</option>
-            <option value="30">30 دقيقة / min</option>
-          </select>
-        </div>
-      </div>
-
-      <button class="btn-generate" onclick="startGeneratedQuiz()">🚀 <span data-i18n="generateStartBtn">توليد الاختبار والبدء الآن</span></button>
-    </div>
-
-    <div id="viewQuiz" class="card-panel" style="display:none;">
-      <div class="quiz-top-bar">
-        <div>
-          <strong id="activeQuizTitle" style="font-size:1.1rem; color:var(--brown-main);"></strong>
-        </div>
-        <div style="display:flex; gap:8px; align-items:center;">
-          <span class="baby-badge" id="examTimerBadge" style="display:none; font-size:0.95rem; padding:4px 12px;">⏱️ 10:00</span>
-          <button class="pomo-btn" onclick="switchView('generator')" data-i18n="exitQuizBtn">إنهاء / خروج</button>
-        </div>
-      </div>
-
-      <div class="quiz-progress-wrap">
-        <div class="quiz-progress-meta">
-          <span id="qCounterText">سؤال 1 من 10</span>
-          <span id="liveScoreText">النقاط: 0</span>
-        </div>
-        <div class="progress-bar-bg">
-          <div class="progress-bar-fill" id="quizProgressFill"></div>
-        </div>
-      </div>
-
-      <div id="questionCardBody">
-        <span class="q-type-pill" id="qTypeBadge">MCQ</span>
-        <div class="question-text" id="questionPromptText"></div>
-        <div id="answerInteractionArea"></div>
-        <div class="feedback-box" id="instantFeedbackBox"></div>
-      </div>
-
-      <div class="quiz-nav-footer">
-        <button class="btn-nav" id="prevQBtn" onclick="prevQuestion()" data-i18n="prevQBtn">السابق</button>
-        <div style="display:flex; gap:8px;">
-          <button class="btn-nav primary" id="checkFillBtn" onclick="submitFillAnswer()" style="display:none;" data-i18n="checkAnswerBtn">تأكيد الإجابة</button>
-          <button class="btn-nav primary" id="nextQBtn" onclick="nextQuestion()" data-i18n="nextQBtn">التالي</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="viewResults" class="card-panel" style="display:none;">
-      <div class="result-hero">
-        <div class="score-circle">
-          <span class="pct" id="finalPctText">0%</span>
-          <span class="frac" id="finalFracText">0 / 0</span>
-        </div>
-        <h2 id="resultHeadline" style="color:var(--brown-main); margin-bottom:6px;"></h2>
-        <p id="resultSubline" style="color:var(--text-muted); margin-bottom:16px;"></p>
-        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-          <button class="btn-nav primary" onclick="retrySameQuiz()">🔄 <span data-i18n="retryQuizBtn">إعادة نفس الاختبار</span></button>
-          <button class="btn-nav" onclick="retryWrongOnly()" id="retryWrongBtn" style="display:none;">🎯 <span data-i18n="retryWrongBtn">تدرب على أخطائك فقط</span></button>
-          <button class="btn-nav" onclick="switchView('generator')">➕ <span data-i18n="newQuizBtn">اختبار جديد</span></button>
-        </div>
-      </div>
-
-      <div class="section-heading" style="margin-top:10px;">📋 <span data-i18n="reviewHeading">مراجعة الإجابات التفصيلية</span></div>
-      <div id="detailedReviewList"></div>
-    </div>
-
-    <div id="viewHistory" class="card-panel" style="display:none;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
-        <div class="section-heading" style="margin-bottom:0;">📊 <span data-i18n="historyHeading">سجل اختباراتك السابقة</span></div>
-        <button class="pomo-btn" onclick="clearQuizHistory()" style="color:var(--danger);" data-i18n="clearHistoryBtn">مسح السجل</button>
-      </div>
-      <div id="historyListContainer"></div>
-    </div>
-
-    <div class="footer-note">
-      <div data-i18n="footerNote">كويز مي — توليد ذكي فوري من محاضراتك بدون إنترنت وبدون مفتاح API</div>
-      <div style="margin-top: 6px; font-weight: 700; color: var(--brown-main); letter-spacing: 0.4px;" dir="ltr">Created by Abu Bakr ElShaar</div>
-    </div>
-  </div>
-
-  <div class="tour-overlay" id="tourOverlay">
-    <div class="tour-spotlight" id="tourSpotlight"></div>
-    <div class="tour-popover" id="tourPopover">
-      <div class="tour-step-badge" id="tourStepBadge">1 / 5</div>
-      <div class="tour-title" id="tourTitle"></div>
-      <div class="tour-desc" id="tourDesc"></div>
-      <div class="tour-footer">
-        <button class="tour-btn skip" id="tourSkipBtn" onclick="endOnboardingTour()">تخطي</button>
-        <div style="display:flex; gap:6px;">
-          <button class="tour-btn" id="tourPrevBtn" onclick="prevTourStep()">السابق</button>
-          <button class="tour-btn primary" id="tourNextBtn" onclick="nextTourStep()">التالي</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script>
+<script>
+    // Configure PDF.js worker
     if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
 
-    function hideSplash() {
-      const splash = document.getElementById('splashScreen');
-      if (splash) splash.classList.add('hide');
-    }
-    setTimeout(hideSplash, 1000);
-    window.addEventListener('load', () => setTimeout(hideSplash, 600));
-
-    (function setupOfflinePWA() {
-      try {
-        const svgIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#6b4226"/><rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="#7dd3fc" stroke-width="18"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" fill="#bae6fd" font-family="serif" font-weight="bold" font-size="115">Quiz Me</text></svg>';
-        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
-        const manifest = {
-          name: 'كويز مي — Quiz Me',
-          short_name: 'كويز مي',
-          start_url: location.href,
-          display: 'standalone',
-          background_color: '#17100b',
-          theme_color: '#6b4226',
-          icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }]
-        };
-        const link = document.createElement('link');
-        link.rel = 'manifest';
-        link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
-        document.head.appendChild(link);
-      } catch (e) {}
-    })();
-
-    let deferredPrompt = null;
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      const btn = document.getElementById('installPwaBtn');
-      if (btn) btn.style.display = 'inline-flex';
+    // Load saved API key if present
+    window.addEventListener('DOMContentLoaded', () => {
+        const savedKey = localStorage.getItem('quizme_gemini_key');
+        if (savedKey) document.getElementById('geminiApiKey').value = savedKey;
     });
-    function triggerInstallPWA() {
-      if (deferredPrompt) {
-        deferredPrompt.prompt();
-        deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
-      }
+
+    function toggleApiBox() {
+        document.getElementById('apiBox').classList.toggle('active');
     }
 
-    const I18N = {
-      ar: {
-        dir: 'rtl',
-        appName: 'كويز مي',
-        splashSub: 'حوّل محاضراتك لاختبارات ذكية فوراً',
-        appSubtitle: 'ارفع ملف المحاضرة أو الصق النص واختبر نفسك فوراً بدون إنترنت',
-        installApp: 'تثبيت التطبيق',
-        tourBtn: 'شرح الأزرار',
-        tourSkip: 'تخطي',
-        tourPrev: 'السابق',
-        tourNext: 'التالي',
-        tourDone: 'ابدأ الآن ✓',
-        newQuizBtn: 'اختبار جديد',
-        historyBtn: 'سجل الدرجات',
-        statsWidgetTitle: '🏆 ملخص مستواك',
-        quizzesDoneText: (n) => `${n} اختبارات مكتملة`,
-        pomoFocus: (m) => `تركيز ${m}د`,
-        pomoBreak: (m) => `راحة ${m}د`,
-        pomoEdit: 'تعديل',
-        pomoStudyLbl: 'مذاكرة (د):',
-        pomoBreakLbl: 'راحة (د):',
-        saveBtn: 'حفظ',
-        pomoStart: 'ابدأ',
-        pomoPause: 'إيقاف',
-        pomoReset: 'إعادة',
-        pomoDoneMsg: 'انتهت جلسة المؤقت! أحسنت 👏',
-        exportJson: 'نسخة احتياطية',
-        importJson: 'استعادة نسخة',
-        exportPng: 'حفظ النتيجة كصورة',
-        genHeading: 'إعداد الاختبار من المحاضرة',
-        uploadTitle: 'اضغط لرفع ملف المحاضرة (PDF أو TXT)',
-        uploadSub: 'أو الصق نص المحاضرة مباشرة في المربع بالأسفل',
-        readingPdf: 'جاري استخراج النص من ملف PDF...',
-        pdfLoaded: (name, pages) => `تم استخراج النص بنجاح من "${name}" (${pages} صفحة)`,
-        quizTitleLabel: 'عنوان الاختبار / اسم المحاضرة',
-        quizTitlePlaceholder: 'مثلاً: Clinical Pharmacy - Lecture 1',
-        lectureTextLabel: 'محتوى المحاضرة (عربي أو إنجليزي)',
-        loadSampleBtn: 'تجربة بنص جاهز',
-        lectureTextPlaceholder: 'الصق هنا فقرات المحاضرة، التعريفات، النقاط المهمة، أو ارفع ملف PDF ليتم استخراج النص تلقائياً...',
-        qTypeLabel: 'نوع الأسئلة',
-        typeMixed: 'كوكتيل شامل (الكل)',
-        typeMcq: 'اختيار من متعدد (MCQ)',
-        typeTf: 'صح أم خطأ (True/False)',
-        typeFill: 'أكمل الفراغ (Fill in Blank)',
-        qCountLabel: 'عدد الأسئلة',
-        examTimerLabel: 'مؤقت الامتحان',
-        timerOff: 'بدون مؤقت',
-        generateStartBtn: 'توليد الاختبار والبدء الآن',
-        exitQuizBtn: 'إنهاء / خروج',
-        qCounter: (c, t) => `سؤال ${c} من ${t}`,
-        liveScore: (s) => `النقاط: ${s}`,
-        prevQBtn: 'السابق',
-        nextQBtn: 'التالي',
-        finishQBtn: 'إنهاء وعرض النتيجة 🏆',
-        checkAnswerBtn: 'تأكيد الإجابة',
-        fillPlaceholder: 'اكتب الكلمة الناقصة هنا...',
-        trueOpt: 'صح (True)',
-        falseOpt: 'خطأ (False)',
-        correctFeedback: '✅ إجابة صحيحة! أحسنت.',
-        wrongFeedback: (ans) => `❌ إجابة غير صحيحة. الإجابة الصحيحة هي: ${ans}`,
-        retryQuizBtn: 'إعادة نفس الاختبار',
-        retryWrongBtn: 'تدرب على أخطائك فقط',
-        reviewHeading: 'مراجعة الإجابات التفصيلية',
-        historyHeading: 'سجل اختباراتك السابقة',
-        clearHistoryBtn: 'مسح السجل',
-        noHistoryText: 'لا توجد اختبارات مسجلة بعد. ابدأ أول اختبار الآن!',
-        footerNote: 'كويز مي — توليد ذكي فوري من محاضراتك بدون إنترنت وبدون مفتاح API',
-        alertShortText: 'من فضلك ارفع ملف محاضرة أو الصق نصاً أطول (على الأقل 3 جمل مفيدة) لتوليد الأسئلة.',
-        resultGreat: 'ممتاز يا بطل! مستوى رائع 🎉',
-        resultGood: 'أداء جيد جداً! راجع أخطاءك للوصول للدرجة النهائية 💪',
-        resultKeepGoing: 'بداية جيدة! راجع المحاضرة وجرب الاختبار مرة تانية 📚',
-        tourSteps: [
-          { target: '#uploadDropzone', title: '1. رفع ملف المحاضرة 📎', desc: 'ارفع ملف PDF أو TXT للمحاضرة، وسيقوم كويز مي باستخراج النص تلقائياً بدون إنترنت.' },
-          { target: '#lectureTextInput', title: '2. أو لصق النص مباشرة ✍️', desc: 'تقدر تلصق أي ملخص أو فقرات من المحاضرة هنا (عربي أو إنجليزي) أو تجرب نص جاهز.' },
-          { target: '#qTypeSelect', title: '3. اختيار نوع وعدد الأسئلة 🎯', desc: 'حدد نوع الأسئلة (اختيار من متعدد، صح وغلط، أكمل، أو كوكتيل شامل) مع إمكانية تفعيل مؤقت للامتحان.' },
-          { target: '#widgetsSection', title: '4. ملخص مستواك ومؤقت البومودورو 🍅', desc: 'تابع متوسط درجاتك واستخدم مؤقت التركيز والراحة أثناء المذاكرة.' },
-          { target: '#darkModeSwitch', title: '5. الوضع الليلي والنهاري واللغات 🌐', desc: 'بدّل بين الوضع النهاري الكريمي والوضع الليلي الدافئ، أو غيّر لغة الواجهة في أي وقت.' }
-        ]
-      },
-      en: {
-        dir: 'ltr',
-        appName: 'Quiz Me',
-        splashSub: 'Turn Lectures into Smart Quizzes Instantly',
-        appSubtitle: 'Upload your lecture file or paste text and test yourself offline instantly',
-        installApp: 'Install App',
-        tourBtn: 'Guide',
-        tourSkip: 'Skip',
-        tourPrev: 'Back',
-        tourNext: 'Next',
-        tourDone: 'Start Now ✓',
-        newQuizBtn: 'New Quiz',
-        historyBtn: 'Score History',
-        statsWidgetTitle: '🏆 Your Performance',
-        quizzesDoneText: (n) => `${n} quizzes completed`,
-        pomoFocus: (m) => `Focus ${m}m`,
-        pomoBreak: (m) => `Break ${m}m`,
-        pomoEdit: 'Edit',
-        pomoStudyLbl: 'Study (m):',
-        pomoBreakLbl: 'Break (m):',
-        saveBtn: 'Save',
-        pomoStart: 'Start',
-        pomoPause: 'Pause',
-        pomoReset: 'Reset',
-        pomoDoneMsg: 'Timer session finished! Well done 👏',
-        exportJson: 'Backup (.json)',
-        importJson: 'Restore Backup',
-        exportPng: 'Save Result Image',
-        genHeading: 'Create Quiz from Lecture',
-        uploadTitle: 'Tap to Upload Lecture File (PDF or TXT)',
-        uploadSub: 'Or paste your lecture text directly in the box below',
-        readingPdf: 'Extracting text from PDF...',
-        pdfLoaded: (name, pages) => `Extracted text from "${name}" (${pages} pages)`,
-        quizTitleLabel: 'Quiz / Lecture Title',
-        quizTitlePlaceholder: 'e.g., Clinical Pharmacy - Lecture 1',
-        lectureTextLabel: 'Lecture Content (Arabic or English)',
-        loadSampleBtn: 'Try Sample Text',
-        lectureTextPlaceholder: 'Paste lecture paragraphs, definitions, key points, or upload a PDF file...',
-        qTypeLabel: 'Question Type',
-        typeMixed: 'Mixed (All Types)',
-        typeMcq: 'Multiple Choice (MCQ)',
-        typeTf: 'True / False',
-        typeFill: 'Fill in the Blank',
-        qCountLabel: 'Number of Questions',
-        examTimerLabel: 'Exam Timer',
-        timerOff: 'No Timer',
-        generateStartBtn: 'Generate Quiz & Start Now',
-        exitQuizBtn: 'Exit Quiz',
-        qCounter: (c, t) => `Question ${c} of ${t}`,
-        liveScore: (s) => `Score: ${s}`,
-        prevQBtn: 'Previous',
-        nextQBtn: 'Next',
-        finishQBtn: 'Finish & See Score 🏆',
-        checkAnswerBtn: 'Submit Answer',
-        fillPlaceholder: 'Type the missing word here...',
-        trueOpt: 'True',
-        falseOpt: 'False',
-        correctFeedback: '✅ Correct! Well done.',
-        wrongFeedback: (ans) => `❌ Incorrect. The right answer is: ${ans}`,
-        retryQuizBtn: 'Retry Same Quiz',
-        retryWrongBtn: 'Practice Mistakes Only',
-        reviewHeading: 'Detailed Answer Review',
-        historyHeading: 'Past Quiz History',
-        clearHistoryBtn: 'Clear History',
-        noHistoryText: 'No quizzes recorded yet. Start your first quiz now!',
-        footerNote: 'Quiz Me — Instant offline quiz generator from your lectures with zero API keys',
-        alertShortText: 'Please upload a lecture file or paste at least 3 informative sentences.',
-        resultGreat: 'Outstanding! Top-tier performance 🎉',
-        resultGood: 'Great job! Review your mistakes to hit 100% 💪',
-        resultKeepGoing: 'Good start! Review the lecture and try again 📚',
-        tourSteps: [
-          { target: '#uploadDropzone', title: '1. Upload Lecture File 📎', desc: 'Upload a PDF or TXT file and Quiz Me will extract the text locally offline.' },
-          { target: '#lectureTextInput', title: '2. Or Paste Text Directly ✍️', desc: 'Paste any lecture notes or definitions (English or Arabic) or load a sample.' },
-          { target: '#qTypeSelect', title: '3. Choose Format & Count 🎯', desc: 'Pick MCQ, True/False, Fill-in-the-blank, or Mixed mode plus an optional exam countdown.' },
-          { target: '#widgetsSection', title: '4. Stats & Pomodoro Timer 🍅', desc: 'Track your average score and use the customizable Pomodoro timer while studying.' },
-          { target: '#darkModeSwitch', title: '5. Day/Night Mode & Languages 🌐', desc: 'Switch between creamy daylight and warm dark mode or change language anytime.' }
-        ]
-      },
-      fr: {
-        dir: 'ltr',
-        appName: 'Quiz Me',
-        splashSub: 'Transformez vos cours en quiz intelligents',
-        appSubtitle: 'Importez un fichier de cours ou collez le texte pour vous tester hors ligne',
-        installApp: 'Installer',
-        tourBtn: 'Guide',
-        tourSkip: 'Passer',
-        tourPrev: 'Précédent',
-        tourNext: 'Suivant',
-        tourDone: 'Commencer ✓',
-        newQuizBtn: 'Nouveau Quiz',
-        historyBtn: 'Historique',
-        statsWidgetTitle: '🏆 Vos Performances',
-        quizzesDoneText: (n) => `${n} quiz terminés`,
-        pomoFocus: (m) => `Focus ${m}m`,
-        pomoBreak: (m) => `Pause ${m}m`,
-        pomoEdit: 'Modifier',
-        pomoStudyLbl: 'Étude (m):',
-        pomoBreakLbl: 'Pause (m):',
-        saveBtn: 'OK',
-        pomoStart: 'Démarrer',
-        pomoPause: 'Pause',
-        pomoReset: 'Reset',
-        pomoDoneMsg: 'Session terminée ! Bravo 👏',
-        exportJson: 'Sauvegarde (.json)',
-        importJson: 'Restaurer',
-        exportPng: 'Enregistrer Résultat (PNG)',
-        genHeading: 'Créer un Quiz depuis un Cours',
-        uploadTitle: 'Importer un fichier de cours (PDF ou TXT)',
-        uploadSub: 'Ou collez directement le texte de votre cours ci-dessous',
-        readingPdf: 'Extraction du texte PDF en cours...',
-        pdfLoaded: (name, pages) => `Texte extrait de "${name}" (${pages} pages)`,
-        quizTitleLabel: 'Titre du Quiz / Cours',
-        quizTitlePlaceholder: 'ex. Pharmacie Clinique - Cours 1',
-        lectureTextLabel: 'Contenu du Cours',
-        loadSampleBtn: 'Texte Exemple',
-        lectureTextPlaceholder: 'Collez vos paragraphes et définitions ici ou importez un fichier PDF...',
-        qTypeLabel: 'Type de Questions',
-        typeMixed: 'Mixte (Tous types)',
-        typeMcq: 'Choix Multiple (QCM)',
-        typeTf: 'Vrai / Faux',
-        typeFill: 'Texte à trous',
-        qCountLabel: 'Nombre de Questions',
-        examTimerLabel: 'Minuteur d’examen',
-        timerOff: 'Sans minuteur',
-        generateStartBtn: 'Générer et Démarrer le Quiz',
-        exitQuizBtn: 'Quitter',
-        qCounter: (c, t) => `Question ${c} sur ${t}`,
-        liveScore: (s) => `Score : ${s}`,
-        prevQBtn: 'Précédent',
-        nextQBtn: 'Suivant',
-        finishQBtn: 'Terminer et Voir le Score 🏆',
-        checkAnswerBtn: 'Valider',
-        fillPlaceholder: 'Écrivez le mot manquant...',
-        trueOpt: 'Vrai (True)',
-        falseOpt: 'Faux (False)',
-        correctFeedback: '✅ Bonne réponse ! Bravo.',
-        wrongFeedback: (ans) => `❌ Incorrect. La bonne réponse est : ${ans}`,
-        retryQuizBtn: 'Refaire ce Quiz',
-        retryWrongBtn: 'Réviser mes Erreurs',
-        reviewHeading: 'Correction Détaillée',
-        historyHeading: 'Historique des Scores',
-        clearHistoryBtn: 'Effacer',
-        noHistoryText: 'Aucun quiz enregistré. Lancez votre premier quiz !',
-        footerNote: 'Quiz Me — Générateur de quiz hors ligne sans clé API',
-        alertShortText: 'Veuillez importer un cours ou coller au moins 3 phrases complètes.',
-        resultGreat: 'Excellent travail ! 🎉',
-        resultGood: 'Très bien ! Révisez vos erreurs pour atteindre 100% 💪',
-        resultKeepGoing: 'Bon début ! Relisez le cours et réessayez 📚',
-        tourSteps: [
-          { target: '#uploadDropzone', title: '1. Importer un Cours 📎', desc: 'Importez un PDF ou TXT pour extraire le contenu automatiquement.' },
-          { target: '#lectureTextInput', title: '2. Ou Coller le Texte ✍️', desc: 'Collez vos notes de cours directement ici.' },
-          { target: '#qTypeSelect', title: '3. Choisir le Format 🎯', desc: 'Sélectionnez QCM, Vrai/Faux, Texte à trous ou Mixte.' },
-          { target: '#widgetsSection', title: '4. Statistiques & Pomodoro 🍅', desc: 'Suivez votre moyenne et gérez votre temps de révision.' },
-          { target: '#darkModeSwitch', title: '5. Mode Nuit & Langues 🌐', desc: 'Changez le thème ou la langue à tout moment.' }
-        ]
-      }
-    };
+    // File Upload Handling
+    document.getElementById('fileInput').addEventListener('change', async function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
 
-    const STORAGE_KEY = 'quizme_data_v1';
-    const PREFS_KEY = 'quizme_prefs_v1';
-    const TOUR_KEY = 'quizme_tour_seen_v1';
+        const badge = document.getElementById('fileNameDisplay');
+        badge.innerHTML = `<span class="file-badge">جاري قراءة: ${file.name}...</span>`;
 
-    let prefs = JSON.parse(localStorage.getItem(PREFS_KEY) || '{"lang":"ar","dark":false,"focusMin":25,"breakMin":5}');
-    let appData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"history":[]}');
-
-    function savePrefs() { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); }
-    function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); }
-
-    function t(key, ...args) {
-      const dict = I18N[prefs.lang] || I18N.ar;
-      const val = dict[key] !== undefined ? dict[key] : I18N.ar[key];
-      return typeof val === 'function' ? val(...args) : val;
-    }
-
-    function applyPreferences() {
-      document.body.classList.toggle('dark-mode', !!prefs.dark);
-      document.getElementById('themeColorMeta').setAttribute('content', prefs.dark ? '#17100b' : '#5c3a21');
-      const lang = prefs.lang || 'ar';
-      document.documentElement.lang = lang;
-      document.documentElement.dir = I18N[lang].dir;
-      document.getElementById('langSelect').value = lang;
-      document.title = t('appName');
-      document.getElementById('splashTitle').textContent = t('appName');
-      document.getElementById('splashSub').textContent = t('splashSub');
-
-      document.querySelectorAll('[data-i18n]').forEach(el => {
-        el.textContent = t(el.getAttribute('data-i18n'));
-      });
-      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-        el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
-      });
-      updatePomoUI();
-      updateDashboardStats();
-    }
-
-    function toggleDarkMode() {
-      prefs.dark = !prefs.dark;
-      savePrefs();
-      applyPreferences();
-    }
-
-    function changeLanguage(l) {
-      prefs.lang = l;
-      savePrefs();
-      applyPreferences();
-      if (currentQuiz.questions.length && document.getElementById('viewQuiz').style.display !== 'none') {
-        renderCurrentQuestion();
-      }
-    }
-
-    let pomoMode = 'focus';
-    let pomoSeconds = (prefs.focusMin || 25) * 60;
-    let pomoInterval = null;
-
-    function togglePomoSettings() {
-      const p = document.getElementById('pomoCustomPanel');
-      p.classList.toggle('open');
-      if (p.classList.contains('open')) {
-        document.getElementById('customFocusInput').value = prefs.focusMin || 25;
-        document.getElementById('customBreakInput').value = prefs.breakMin || 5;
-      }
-    }
-
-    function savePomoDurations() {
-      prefs.focusMin = Math.min(180, Math.max(1, parseInt(document.getElementById('customFocusInput').value) || 25));
-      prefs.breakMin = Math.min(60, Math.max(1, parseInt(document.getElementById('customBreakInput').value) || 5));
-      savePrefs();
-      document.getElementById('pomoCustomPanel').classList.remove('open');
-      setPomoMode(pomoMode);
-    }
-
-    function updatePomoUI() {
-      document.getElementById('pomoFocusTab').textContent = t('pomoFocus', prefs.focusMin || 25);
-      document.getElementById('pomoBreakTab').textContent = t('pomoBreak', prefs.breakMin || 5);
-      const m = String(Math.floor(pomoSeconds / 60)).padStart(2, '0');
-      const s = String(pomoSeconds % 60).padStart(2, '0');
-      document.getElementById('pomoDisplay').textContent = `${m}:${s}`;
-      document.getElementById('pomoStartBtn').textContent = pomoInterval ? t('pomoPause') : t('pomoStart');
-    }
-
-    function setPomoMode(mode) {
-      clearInterval(pomoInterval);
-      pomoInterval = null;
-      pomoMode = mode;
-      pomoSeconds = (mode === 'focus' ? (prefs.focusMin || 25) : (prefs.breakMin || 5)) * 60;
-      document.getElementById('pomoFocusTab').classList.toggle('active', mode === 'focus');
-      document.getElementById('pomoBreakTab').classList.toggle('active', mode === 'break');
-      updatePomoUI();
-    }
-
-    function togglePomo() {
-      if (pomoInterval) {
-        clearInterval(pomoInterval);
-        pomoInterval = null;
-        updatePomoUI();
-        return;
-      }
-      pomoInterval = setInterval(() => {
-        if (pomoSeconds > 0) {
-          pomoSeconds--;
-          updatePomoUI();
-        } else {
-          clearInterval(pomoInterval);
-          pomoInterval = null;
-          playFanfare();
-          updatePomoUI();
-          alert(t('pomoDoneMsg'));
-        }
-      }, 1000);
-      updatePomoUI();
-    }
-
-    function resetPomo() { setPomoMode(pomoMode); }
-
-    async function handleLectureFileUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const statusEl = document.getElementById('uploadStatusText');
-      if (!document.getElementById('quizTitleInput').value.trim()) {
-        document.getElementById('quizTitleInput').value = file.name.replace(/\.[^/.]+$/, '');
-      }
-
-      if (file.name.toLowerCase().endsWith('.pdf') && window.pdfjsLib) {
-        statusEl.textContent = t('readingPdf');
         try {
-          const arrayBuffer = await file.arrayBuffer();
-          const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-          let fullText = '';
-          for (let i = 1; i <= pdf.numPages; i++) {
-            const page = await pdf.getPage(i);
-            const content = await page.getTextContent();
-            const strings = content.items.map(item => item.str);
-            fullText += strings.join(' ') + '\n\n';
-          }
-          document.getElementById('lectureTextInput').value = fullText.trim();
-          statusEl.textContent = t('pdfLoaded', file.name, pdf.numPages);
+            if (file.type === 'application/pdf' || file.name.endsWith('.pdf')) {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                let fullText = '';
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const content = await page.getTextContent();
+                    const strings = content.items.map(item => item.str);
+                    fullText += strings.join(' ') + '\n\n';
+                }
+                document.getElementById('lectureText').value = fullText.trim();
+                badge.innerHTML = `<span class="file-badge">تم تحميل: ${file.name} (${pdf.numPages} صفحات) ✓</span>`;
+            } else {
+                const text = await file.text();
+                document.getElementById('lectureText').value = text;
+                badge.innerHTML = `<span class="file-badge">تم تحميل: ${file.name} ✓</span>`;
+            }
         } catch (err) {
-          statusEl.textContent = 'تعذر قراءة ملف PDF، جرب نسخ النص ولصقه مباشرة.';
+            console.error(err);
+            badge.innerHTML = `<span class="file-badge" style="background:#FCE8E6; color:#D93025;">حدث خطأ أثناء قراءة الملف</span>`;
         }
-      } else {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          document.getElementById('lectureTextInput').value = e.target.result;
-          statusEl.textContent = t('pdfLoaded', file.name, 1);
-        };
-        reader.readAsText(file);
-      }
-      event.target.value = '';
+    });
+
+    let currentQuestions = [];
+    let answeredCount = 0;
+    let correctCount = 0;
+
+    async function startQuizGeneration() {
+        const text = document.getElementById('lectureText').value.trim();
+        if (text.length < 40) {
+            alert('يرجى إدخال نص كافٍ أو رفع ملف محاضرة أولاً.');
+            return;
+        }
+
+        const count = parseInt(document.getElementById('questionCount').value, 10);
+        const type = document.getElementById('questionType').value;
+        const langPref = document.getElementById('quizLang').value;
+        const apiKey = document.getElementById('geminiApiKey').value.trim();
+
+        if (apiKey) {
+            localStorage.setItem('quizme_gemini_key', apiKey);
+        }
+
+        document.getElementById('loader').style.display = 'block';
+
+        try {
+            let questions = [];
+            if (apiKey) {
+                questions = await generateWithGemini(text, count, type, langPref, apiKey);
+            } else {
+                questions = generateLocally(text, count, type, langPref);
+            }
+
+            if (!questions || questions.length === 0) {
+                throw new Error('لم يتم توليد أسئلة كافية');
+            }
+
+            renderQuiz(questions, langPref, text);
+        } catch (err) {
+            console.warn('Fallback to local engine:', err);
+            const fallbackQuestions = generateLocally(text, count, type, langPref);
+            renderQuiz(fallbackQuestions, langPref, text);
+        } finally {
+            document.getElementById('loader').style.display = 'none';
+        }
     }
 
-    function loadSampleLecture() {
-      document.getElementById('quizTitleInput').value = 'Clinical Pharmacy — Hypertension & Inhalers';
-      document.getElementById('lectureTextInput').value = [
-        'Hypertension is defined as persistent elevation of arterial blood pressure above 130/80 mmHg.',
-        'First-line antihypertensive drug classes include ACE inhibitors, Angiotensin II Receptor Blockers (ARBs), Calcium Channel Blockers (CCBs), and Thiazide diuretics.',
-        'ACE inhibitors prevent the conversion of Angiotensin I to Angiotensin II and commonly cause dry cough due to bradykinin accumulation.',
-        'Beta-blockers reduce cardiac output by blocking beta-1 adrenergic receptors in the heart and are indicated in patients with heart failure or post-myocardial infarction.',
-        'Metered-Dose Inhalers (MDIs) require slow and deep inhalation coordinated with actuation of the canister to ensure optimal pulmonary drug delivery.',
-        'Dry Powder Inhalers (DPIs) are breath-actuated devices that require a fast and forceful inhalation effort from the patient.',
-        'Spacers are valved holding chambers attached to MDIs to reduce oropharyngeal deposition and improve lung bioavailability of inhaled corticosteroids.'
-      ].join('\n');
-    }
+    async function generateWithGemini(text, count, type, langPref, apiKey) {
+        const prompt = `Create ${count} study quiz questions from the following lecture text.
+Question type preference: ${type} (mcq, tf, fill, or mixed).
+Language preference: ${langPref === 'auto' ? 'Same language as the source text' : langPref}.
+Return ONLY a valid JSON array of objects with this exact schema:
+[
+  {
+    "type": "mcq" | "tf" | "fill",
+    "question": "Question text",
+    "options": ["Option A", "Option B", "Option C", "Option D"], // for mcq; ["True", "False"] or ["صح", "خطأ"] for tf; [] for fill
+    "answer": "Exact correct option string or missing word",
+    "explanation": "Brief rationale from the text"
+  }
+]
+Text:
+${text.substring(0, 12000)}`;
 
-    const STOP_WORDS = new Set([
-      'the','and','for','are','but','not','you','all','any','can','had','her','was','one','our','out','day','get','has','him','his','how','man','new','now','old','see','two','way','who','boy','did','its','let','put','say','she','too','use','that','with','have','this','will','your','from','they','know','want','been','good','much','some','time','very','when','come','here','just','like','long','make','many','more','only','over','such','take','than','them','well','were','what','which','their','about','would','there','could','other','into','these','after','first','also','because','include','including','used','using','between','during','without','within','through','above','below','defined','known','called','refers',
-      'من','في','على','إلى','عن','مع','هذا','هذه','ذلك','تلك','التي','الذي','الذين','اللذان','اللتان','كان','كانت','يكون','تكون','أن','إن','أو','ثم','بل','لكن','حتى','منذ','عند','بعد','قبل','بين','فوق','تحت','حول','خلال','ضد','نحو','لدى','عبر','دون','غير','سوى','كل','بعض','جميع','أي','هنا','هناك','حيث','كيف','متى','أين','لماذا','ماذا','هو','هي','هم','هن','نحن','أنا','أنت','أنتم','كما','لأن','إذ','إذا','لو','قد','لقد','سوف','لم','لن','لا','ما','إلا','يتم','تتم','يمكن','يجب','يعتبر','تعتبر','تسمى','يسمى','يعرف','تعرف'
-    ]);
-
-    function shuffleArray(arr) {
-      const a = [...arr];
-      for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
-      }
-      return a;
-    }
-
-    function extractSentencesAndTerms(rawText) {
-      const cleaned = rawText.replace(/\r/g, '\n').replace(/[•●▪◦]/g, '. ');
-      const rawSentences = cleaned
-        .split(/(?<=[.!?؟\n])\s+/)
-        .map(s => s.replace(/\s+/g, ' ').trim())
-        .filter(s => s.length >= 28 && s.length <= 360 && s.split(/\s+/).length >= 5);
-
-      const uniqueSentences = [...new Set(rawSentences)];
-      const termFreq = {};
-      const allCandidateTerms = [];
-
-      uniqueSentences.forEach(sent => {
-        const words = sent.match(/[A-Za-z][A-Za-z0-9\-]{2,}|[\u0600-\u06FF]{4,}/g) || [];
-        words.forEach(w => {
-          const lower = w.toLowerCase();
-          if (!STOP_WORDS.has(lower) && !STOP_WORDS.has(w)) {
-            termFreq[w] = (termFreq[w] || 0) + 1;
-            if (!allCandidateTerms.includes(w)) allCandidateTerms.push(w);
-          }
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { responseMimeType: "application/json" }
+            })
         });
-      });
 
-      return { sentences: uniqueSentences, terms: allCandidateTerms, termFreq };
+        if (!response.ok) throw new Error('API Error');
+        const data = await response.json();
+        const rawJson = data.candidates[0].content.parts[0].text;
+        return JSON.parse(rawJson);
     }
 
-    function pickTargetTerm(sentence) {
-      const defMatch = sentence.match(/^([A-Za-z0-9\u0600-\u06FF\s\-()]{3,45}?)\s+(?:is defined as|refers to|is a|are|means|يُعرف بأنه|يعرف بأنه|هو|هي|تعتبر|يعتبر)\b/i);
-      if (defMatch && defMatch[1]) {
-        const subj = defMatch[1].trim();
-        if (subj.split(/\s+/).length <= 4 && subj.length >= 3) return subj;
-      }
+    // Smart Local Engine (Zero-API Offline Generator)
+    function generateLocally(text, count, typePref, langPref) {
+        const isArabic = langPref === 'ar' || (langPref === 'auto' && /[؀-ۿ]/.test(text));
+        const sentences = text
+            .replace(/\s+/g, ' ')
+            .split(/[.!؟?
+]+/)
+            .map(s => s.trim())
+            .filter(s => s.split(' ').length >= 6 && s.split(' ').length <= 45);
 
-      const words = sentence.match(/[A-Za-z][A-Za-z0-9\-]{3,}|[\u0600-\u06FF]{4,}/g) || [];
-      const candidates = words.filter(w => !STOP_WORDS.has(w.toLowerCase()) && !STOP_WORDS.has(w));
-      if (!candidates.length) return null;
+        if (sentences.length === 0) return [];
 
-      candidates.sort((a, b) => {
-        const scoreA = (/[A-Z]/.test(a) ? 4 : 0) + a.length;
-        const scoreB = (/[A-Z]/.test(b) ? 4 : 0) + b.length;
-        return scoreB - scoreA;
-      });
-      return candidates[0];
+        const stopWords = new Set(['the','and','that','with','from','this','which','their','have','been','were','they','into','also','such','than','when','where','what','في','من','على','إلى','عن','هذا','هذه','التي','الذي','كان','كانت','يكون','بين','خلال','حيث','أو','ثم']);
+        const allKeywords = [];
+        sentences.forEach(s => {
+            s.split(/[\s,;:()\[\]"']+/).forEach(w => {
+                const clean = w.replace(/[^\w؀-ۿ-]/g, '');
+                if (clean.length >= 4 && !stopWords.has(clean.toLowerCase()) && !/^\d+$/.test(clean)) {
+                    allKeywords.push(clean);
+                }
+            });
+        });
+
+        const uniqueKeywords = [...new Set(allKeywords)];
+        const shuffled = [...sentences].sort(() => Math.random() - 0.5);
+        const questions = [];
+        const typesPool = typePref === 'mixed' ? ['mcq', 'tf', 'fill'] : [typePref];
+
+        for (let i = 0; i < shuffled.length && questions.length < count; i++) {
+            const sentence = shuffled[i];
+            const words = sentence.split(/\s+/);
+            const candidates = words
+                .map(w => w.replace(/[^\w؀-ۿ-]/g, ''))
+                .filter(w => w.length >= 4 && !stopWords.has(w.toLowerCase()) && !/^\d+$/.test(w));
+
+            if (candidates.length === 0) continue;
+
+            const targetWord = candidates[Math.floor(Math.random() * candidates.length)];
+            const qType = typesPool[questions.length % typesPool.length];
+
+            if (qType === 'mcq' && uniqueKeywords.length >= 4) {
+                const blanked = sentence.replace(new RegExp(`\b${escapeRegExp(targetWord)}\b`), '________');
+                if (blanked === sentence) continue;
+
+                const distractors = uniqueKeywords
+                    .filter(k => k.toLowerCase() !== targetWord.toLowerCase())
+                    .sort(() => Math.random() - 0.5)
+                    .slice(0, 3);
+
+                const options = [targetWord, ...distractors].sort(() => Math.random() - 0.5);
+                questions.push({
+                    type: 'mcq',
+                    question: isArabic ? `اختر المصطلح المناسب لإكمال العبارة: "${blanked}"` : `Select the correct term to complete: "${blanked}"`,
+                    options,
+                    answer: targetWord,
+                    explanation: sentence
+                });
+            } else if (qType === 'tf') {
+                const makeTrue = Math.random() > 0.45;
+                let statement = sentence;
+                if (!makeTrue && uniqueKeywords.length > 2) {
+                    const fakeWord = uniqueKeywords.find(k => k.toLowerCase() !== targetWord.toLowerCase()) || targetWord;
+                    statement = sentence.replace(targetWord, fakeWord);
+                }
+                const trueLabel = isArabic ? 'صح' : 'True';
+                const falseLabel = isArabic ? 'خطأ' : 'False';
+                questions.push({
+                    type: 'tf',
+                    question: isArabic ? `هل العبارة التالية صحيحة؟ "${statement}"` : `Is the following statement true? "${statement}"`,
+                    options: [trueLabel, falseLabel],
+                    answer: makeTrue ? trueLabel : falseLabel,
+                    explanation: sentence
+                });
+            } else {
+                const blanked = sentence.replace(new RegExp(`\b${escapeRegExp(targetWord)}\b`), '________');
+                if (blanked === sentence) continue;
+                questions.push({
+                    type: 'fill',
+                    question: isArabic ? `أكمل الفراغ بالكلمة المناسبة: "${blanked}"` : `Fill in the blank: "${blanked}"`,
+                    options: [],
+                    answer: targetWord,
+                    explanation: sentence
+                });
+            }
+        }
+
+        return questions;
     }
 
     function escapeRegExp(str) {
-      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return str.replace(/[.*+?^${}()|[\]\]/g, '\$&');
     }
 
-    function generateSmartQuestions(rawText, mode, count) {
-      const { sentences, terms } = extractSentencesAndTerms(rawText);
-      if (sentences.length < 2) return [];
+    function renderQuiz(questions, langPref, sourceText) {
+        currentQuestions = questions;
+        answeredCount = 0;
+        correctCount = 0;
 
-      const pool = shuffleArray(sentences);
-      const questions = [];
-      const typesCycle = mode === 'mixed' ? ['mcq', 'tf', 'fill'] : [mode];
+        const isArabic = langPref === 'ar' || (langPref === 'auto' && /[؀-ۿ]/.test(sourceText));
+        const container = document.getElementById('questionsContainer');
+        container.innerHTML = '';
+        container.dir = isArabic ? 'rtl' : 'ltr';
 
-      let idx = 0;
-      let safety = 0;
-      while (questions.length < count && safety < pool.length * 3) {
-        const sent = pool[idx % pool.length];
-        const qType = typesCycle[questions.length % typesCycle.length];
-        idx++;
-        safety++;
+        document.getElementById('setupSection').style.display = 'none';
+        document.getElementById('quizSection').style.display = 'block';
+        document.getElementById('scoreBox').style.display = 'none';
+        updateProgress();
 
-        const target = pickTargetTerm(sent);
-        if (!target) continue;
+        questions.forEach((q, idx) => {
+            const card = document.createElement('div');
+            card.className = 'question-card';
+            card.id = `q-card-${idx}`;
 
-        if (qType === 'mcq') {
-          const distractors = shuffleArray(
-            terms.filter(tItem => tItem.toLowerCase() !== target.toLowerCase() && Math.abs(tItem.length - target.length) <= 12)
-          ).slice(0, 3);
+            const typeLabel = q.type === 'mcq' ? 'MCQ' : q.type === 'tf' ? 'True / False' : 'Fill in the Blank';
 
-          if (distractors.length < 3) continue;
-          const blanked = sent.replace(new RegExp(escapeRegExp(target), 'i'), '________');
-          if (blanked === sent) continue;
+            let interactionHtml = '';
+            if (q.type === 'mcq' || q.type === 'tf') {
+                interactionHtml = `<div class="options-list">` +
+                    q.options.map((opt, oIdx) =>
+                        `<button type="button" class="option-btn" onclick="handleOptionAnswer(${idx}, ${oIdx}, this)">${escapeHtml(opt)}</button>`
+                    ).join('') +
+                    `</div>`;
+            } else {
+                interactionHtml = `
+                    <div class="fill-blank-row">
+                        <input type="text" id="fill-input-${idx}" placeholder="${isArabic ? 'اكتب الإجابة هنا...' : 'Type your answer...'}">
+                        <button type="button" class="btn-secondary" onclick="handleFillAnswer(${idx}, this)">${isArabic ? 'تحقق' : 'Check'}</button>
+                    </div>
+                `;
+            }
 
-          const options = shuffleArray([target, ...distractors]);
-          questions.push({
-            id: 'q_' + questions.length + '_' + Date.now(),
-            type: 'mcq',
-            prompt: blanked,
-            options,
-            answer: target,
-            explanation: sent
-          });
-        } else if (qType === 'fill') {
-          const blanked = sent.replace(new RegExp(escapeRegExp(target), 'i'), '________');
-          if (blanked === sent) continue;
-          questions.push({
-            id: 'q_' + questions.length + '_' + Date.now(),
-            type: 'fill',
-            prompt: blanked,
-            answer: target,
-            explanation: sent
-          });
-        } else if (qType === 'tf') {
-          const makeTrue = Math.random() > 0.45;
-          if (makeTrue) {
-            questions.push({
-              id: 'q_' + questions.length + '_' + Date.now(),
-              type: 'tf',
-              prompt: sent,
-              options: [t('trueOpt'), t('falseOpt')],
-              answer: t('trueOpt'),
-              explanation: sent
-            });
-          } else {
-            const swapTerm = shuffleArray(terms.filter(w => w.toLowerCase() !== target.toLowerCase()))[0];
-            if (!swapTerm) continue;
-            const mutated = sent.replace(new RegExp(escapeRegExp(target), 'i'), swapTerm);
-            if (mutated === sent) continue;
-            questions.push({
-              id: 'q_' + questions.length + '_' + Date.now(),
-              type: 'tf',
-              prompt: mutated,
-              options: [t('trueOpt'), t('falseOpt')],
-              answer: t('falseOpt'),
-              explanation: sent
-            });
-          }
-        }
-      }
-
-      return questions;
-    }
-
-    let currentQuiz = {
-      title: '',
-      questions: [],
-      currentIndex: 0,
-      userAnswers: {},
-      score: 0,
-      timerSeconds: 0,
-      timerInterval: null
-    };
-
-    function switchView(viewName) {
-      clearInterval(currentQuiz.timerInterval);
-      ['viewGenerator', 'viewQuiz', 'viewResults', 'viewHistory'].forEach(id => {
-        document.getElementById(id).style.display = 'none';
-      });
-      document.getElementById('exportResultPngBtn').style.display = (viewName === 'results') ? 'inline-flex' : 'none';
-
-      if (viewName === 'generator') document.getElementById('viewGenerator').style.display = 'block';
-      if (viewName === 'quiz') document.getElementById('viewQuiz').style.display = 'block';
-      if (viewName === 'results') document.getElementById('viewResults').style.display = 'block';
-      if (viewName === 'history') {
-        renderHistoryList();
-        document.getElementById('viewHistory').style.display = 'block';
-      }
-    }
-
-    function startGeneratedQuiz() {
-      const text = document.getElementById('lectureTextInput').value.trim();
-      const title = document.getElementById('quizTitleInput').value.trim() || 'اختبار محاضرة';
-      const mode = document.getElementById('qTypeSelect').value;
-      const count = parseInt(document.getElementById('qCountSelect').value) || 10;
-      const timerMins = parseInt(document.getElementById('examTimerSelect').value) || 0;
-
-      const generated = generateSmartQuestions(text, mode, count);
-      if (generated.length < 1) {
-        alert(t('alertShortText'));
-        return;
-      }
-
-      launchQuizSession(title, generated, timerMins);
-    }
-
-    function launchQuizSession(title, questions, timerMins = 0) {
-      clearInterval(currentQuiz.timerInterval);
-      currentQuiz = {
-        title,
-        questions,
-        currentIndex: 0,
-        userAnswers: {},
-        score: 0,
-        timerSeconds: timerMins * 60,
-        timerInterval: null
-      };
-
-      document.getElementById('activeQuizTitle').textContent = title;
-      const timerBadge = document.getElementById('examTimerBadge');
-      if (timerMins > 0) {
-        timerBadge.style.display = 'inline-block';
-        updateExamTimerDisplay();
-        currentQuiz.timerInterval = setInterval(() => {
-          if (currentQuiz.timerSeconds > 0) {
-            currentQuiz.timerSeconds--;
-            updateExamTimerDisplay();
-          } else {
-            clearInterval(currentQuiz.timerInterval);
-            finishQuizAndShowResults();
-          }
-        }, 1000);
-      } else {
-        timerBadge.style.display = 'none';
-      }
-
-      switchView('quiz');
-      renderCurrentQuestion();
-    }
-
-    function updateExamTimerDisplay() {
-      const m = String(Math.floor(currentQuiz.timerSeconds / 60)).padStart(2, '0');
-      const s = String(currentQuiz.timerSeconds % 60).padStart(2, '0');
-      document.getElementById('examTimerBadge').textContent = `⏱️ ${m}:${s}`;
-    }
-
-    function renderCurrentQuestion() {
-      const q = currentQuiz.questions[currentQuiz.currentIndex];
-      const total = currentQuiz.questions.length;
-      const idx = currentQuiz.currentIndex;
-
-      document.getElementById('qCounterText').textContent = t('qCounter', idx + 1, total);
-      document.getElementById('liveScoreText').textContent = t('liveScore', currentQuiz.score);
-      document.getElementById('quizProgressFill').style.width = `${Math.round(((idx + 1) / total) * 100)}%`;
-
-      const typeNames = { mcq: 'MCQ', tf: 'True / False', fill: 'Fill in the Blank' };
-      document.getElementById('qTypeBadge').textContent = typeNames[q.type] || q.type;
-      document.getElementById('questionPromptText').textContent = q.prompt;
-
-      const area = document.getElementById('answerInteractionArea');
-      const fbBox = document.getElementById('instantFeedbackBox');
-      const checkFillBtn = document.getElementById('checkFillBtn');
-      const prevAnswers = currentQuiz.userAnswers[q.id];
-
-      fbBox.className = 'feedback-box';
-      fbBox.innerHTML = '';
-      checkFillBtn.style.display = 'none';
-
-      if (q.type === 'mcq' || q.type === 'tf') {
-        const letters = ['A', 'B', 'C', 'D'];
-        area.innerHTML = `<div class="options-list">${q.options.map((opt, i) => {
-          let cls = 'option-btn';
-          if (prevAnswers !== undefined) {
-            if (opt === q.answer) cls += ' correct';
-            else if (opt === prevAnswers) cls += ' wrong';
-          }
-          return `
-            <button class="${cls}" ${prevAnswers !== undefined ? 'disabled' : ''} onclick="selectOptionAnswer('${escapeHtmlAttr(opt)}')">
-              <span class="option-letter">${q.type === 'tf' ? (i === 0 ? '✓' : '✕') : letters[i]}</span>
-              <span>${opt}</span>
-            </button>
-          `;
-        }).join('')}</div>`;
-      } else if (q.type === 'fill') {
-        const val = prevAnswers !== undefined ? prevAnswers : '';
-        area.innerHTML = `
-          <div class="fill-blank-box">
-            <input type="text" id="fillBlankInput" value="${escapeHtmlAttr(val)}" placeholder="${t('fillPlaceholder')}" ${prevAnswers !== undefined ? 'disabled' : ''} onkeydown="if(event.key==='Enter') submitFillAnswer()" />
-          </div>
-        `;
-        if (prevAnswers === undefined) {
-          checkFillBtn.style.display = 'inline-block';
-        }
-      }
-
-      if (prevAnswers !== undefined) {
-        showQuestionFeedback(q, prevAnswers);
-      }
-
-      document.getElementById('prevQBtn').disabled = (idx === 0);
-      const nextBtn = document.getElementById('nextQBtn');
-      nextBtn.textContent = (idx === total - 1) ? t('finishQBtn') : t('nextQBtn');
-    }
-
-    function escapeHtmlAttr(str) {
-      return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
-    function selectOptionAnswer(chosen) {
-      const q = currentQuiz.questions[currentQuiz.currentIndex];
-      if (currentQuiz.userAnswers[q.id] !== undefined) return;
-      currentQuiz.userAnswers[q.id] = chosen;
-      if (chosen === q.answer) currentQuiz.score++;
-      renderCurrentQuestion();
-    }
-
-    function submitFillAnswer() {
-      const q = currentQuiz.questions[currentQuiz.currentIndex];
-      if (currentQuiz.userAnswers[q.id] !== undefined) return;
-      const input = document.getElementById('fillBlankInput');
-      const val = (input ? input.value : '').trim();
-      if (!val) return;
-      currentQuiz.userAnswers[q.id] = val;
-      if (val.toLowerCase() === q.answer.toLowerCase()) {
-        currentQuiz.score++;
-      }
-      renderCurrentQuestion();
-    }
-
-    function showQuestionFeedback(q, userAns) {
-      const fbBox = document.getElementById('instantFeedbackBox');
-      const isCorrect = userAns.trim().toLowerCase() === q.answer.trim().toLowerCase();
-      fbBox.className = 'feedback-box show ' + (isCorrect ? 'ok' : 'err');
-      fbBox.innerHTML = `
-        <div><strong>${isCorrect ? t('correctFeedback') : t('wrongFeedback', q.answer)}</strong></div>
-        <div style="margin-top:4px; opacity:0.9; font-size:0.86rem;">📖 ${q.explanation}</div>
-      `;
-    }
-
-    function prevQuestion() {
-      if (currentQuiz.currentIndex > 0) {
-        currentQuiz.currentIndex--;
-        renderCurrentQuestion();
-      }
-    }
-
-    function nextQuestion() {
-      if (currentQuiz.currentIndex < currentQuiz.questions.length - 1) {
-        currentQuiz.currentIndex++;
-        renderCurrentQuestion();
-      } else {
-        finishQuizAndShowResults();
-      }
-    }
-
-    function finishQuizAndShowResults() {
-      clearInterval(currentQuiz.timerInterval);
-      const total = currentQuiz.questions.length;
-      const score = currentQuiz.score;
-      const pct = total ? Math.round((score / total) * 100) : 0;
-
-      appData.history.unshift({
-        id: 'res_' + Date.now(),
-        title: currentQuiz.title,
-        score,
-        total,
-        pct,
-        date: new Date().toLocaleDateString()
-      });
-      if (appData.history.length > 50) appData.history.pop();
-      saveData();
-      updateDashboardStats();
-
-      switchView('results');
-      document.getElementById('finalPctText').textContent = `${pct}%`;
-      document.getElementById('finalFracText').textContent = `${score} / ${total}`;
-      document.getElementById('resultHeadline').textContent = pct >= 80 ? t('resultGreat') : (pct >= 50 ? t('resultGood') : t('resultKeepGoing'));
-      document.getElementById('resultSubline').textContent = currentQuiz.title;
-
-      const wrongQs = currentQuiz.questions.filter(q => {
-        const ua = currentQuiz.userAnswers[q.id] || '';
-        return ua.trim().toLowerCase() !== q.answer.trim().toLowerCase();
-      });
-      document.getElementById('retryWrongBtn').style.display = wrongQs.length > 0 ? 'inline-block' : 'none';
-
-      if (pct >= 75) {
-        playFanfare();
-        launchConfetti();
-        showToast(t('resultGreat'));
-      }
-
-      const reviewList = document.getElementById('detailedReviewList');
-      reviewList.innerHTML = currentQuiz.questions.map((q, i) => {
-        const ua = currentQuiz.userAnswers[q.id] || '—';
-        const isOk = ua.trim().toLowerCase() === q.answer.trim().toLowerCase();
-        return `
-          <div class="review-item ${isOk ? 'is-correct' : 'is-wrong'}">
-            <div style="font-weight:700; margin-bottom:4px;">${i + 1}. ${q.prompt}</div>
-            <div style="font-size:0.88rem; color:${isOk ? 'var(--success)' : 'var(--danger)'}; font-weight:700;">
-              ${isOk ? '✅' : '❌'} إجابتك / Your answer: ${ua}
-            </div>
-            ${!isOk ? `<div style="font-size:0.88rem; color:var(--success); font-weight:700;">✔️ الصحيح / Correct: ${q.answer}</div>` : ''}
-          </div>
-        `;
-      }).join('');
-    }
-
-    function retrySameQuiz() {
-      launchQuizSession(currentQuiz.title, currentQuiz.questions, 0);
-    }
-
-    function retryWrongOnly() {
-      const wrongQs = currentQuiz.questions.filter(q => {
-        const ua = currentQuiz.userAnswers[q.id] || '';
-        return ua.trim().toLowerCase() !== q.answer.trim().toLowerCase();
-      });
-      if (wrongQs.length) {
-        launchQuizSession(currentQuiz.title + ' (مراجعة الأخطاء)', wrongQs, 0);
-      }
-    }
-
-    function updateDashboardStats() {
-      const hist = appData.history || [];
-      const count = hist.length;
-      const avg = count ? Math.round(hist.reduce((acc, item) => acc + item.pct, 0) / count) : 0;
-      const best = count ? Math.max(...hist.map(h => h.pct)) : 0;
-      document.getElementById('avgScoreDisplay').textContent = `${avg}%`;
-      document.getElementById('totalQuizzesDisplay').textContent = t('quizzesDoneText', count);
-      document.getElementById('bestStreakBadge').textContent = `${best}% 🏆`;
-    }
-
-    function renderHistoryList() {
-      const container = document.getElementById('historyListContainer');
-      const hist = appData.history || [];
-      if (!hist.length) {
-        container.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding:24px;">${t('noHistoryText')}</p>`;
-        return;
-      }
-      container.innerHTML = hist.map(item => `
-        <div class="history-card">
-          <div>
-            <div style="font-weight:700; font-size:1rem;">${item.title}</div>
-            <div style="font-size:0.82rem; color:var(--text-muted);">${item.date} • ${item.score} / ${item.total}</div>
-          </div>
-          <div class="baby-badge">${item.pct}%</div>
-        </div>
-      `).join('');
-    }
-
-    function clearQuizHistory() {
-      if (!confirm('هل تريد مسح سجل الدرجات بالكامل؟')) return;
-      appData.history = [];
-      saveData();
-      updateDashboardStats();
-      renderHistoryList();
-    }
-
-    function exportBackupJSON() {
-      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `quizme-backup-${new Date().toISOString().split('T')[0]}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function importBackupJSON(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          if (parsed && Array.isArray(parsed.history)) {
-            appData = parsed;
-            saveData();
-            updateDashboardStats();
-            alert('تم استعادة النسخة الاحتياطية بنجاح!');
-          }
-        } catch (err) {
-          alert('ملف النسخة الاحتياطية غير صالح.');
-        }
-      };
-      reader.readAsText(file);
-      event.target.value = '';
-    }
-
-    function exportQuizResultPNG() {
-      const total = currentQuiz.questions.length;
-      const score = currentQuiz.score;
-      const pct = total ? Math.round((score / total) * 100) : 0;
-
-      const canvas = document.createElement('canvas');
-      canvas.width = 900;
-      canvas.height = 460;
-      const ctx = canvas.getContext('2d');
-
-      ctx.fillStyle = prefs.dark ? '#17100b' : '#faf6ef';
-      ctx.fillRect(0, 0, 900, 460);
-
-      ctx.fillStyle = '#6b4226';
-      ctx.fillRect(0, 0, 900, 115);
-      ctx.fillStyle = '#7dd3fc';
-      ctx.fillRect(0, 111, 900, 5);
-
-      ctx.fillStyle = '#bae6fd';
-      ctx.font = 'bold 34px "Reem Kufi", serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(t('appName') + ' — Result Card', 450, 68);
-
-      ctx.fillStyle = prefs.dark ? '#faf3e8' : '#362214';
-      ctx.font = 'bold 26px "Reem Kufi", serif';
-      ctx.fillText(currentQuiz.title, 450, 185);
-
-      ctx.fillStyle = '#0284c7';
-      ctx.font = 'bold 64px "Reem Kufi", serif';
-      ctx.fillText(`${pct}% (${score}/${total})`, 450, 285);
-
-      ctx.fillStyle = '#7a5c46';
-      ctx.font = '20px "Reem Kufi", serif';
-      ctx.fillText(new Date().toLocaleDateString(), 450, 355);
-
-      canvas.toBlob(blob => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `quizme-result-${Date.now()}.png`;
-        a.click();
-        URL.revokeObjectURL(url);
-      });
-    }
-
-    function playFanfare() {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.value = freq;
-          gain.gain.setValueAtTime(0.14, ctx.currentTime + i * 0.08);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.08 + 0.5);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + i * 0.08);
-          osc.stop(ctx.currentTime + i * 0.08 + 0.52);
+            card.innerHTML = `
+                <span class="question-badge">#${idx + 1} • ${typeLabel}</span>
+                <div class="question-text">${escapeHtml(q.question)}</div>
+                ${interactionHtml}
+                <div class="feedback-msg" id="feedback-${idx}"></div>
+            `;
+            container.appendChild(card);
         });
-      } catch (e) {}
     }
 
-    function launchConfetti() {
-      const canvas = document.getElementById('celebrationCanvas');
-      const ctx = canvas.getContext('2d');
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      const colors = ['#7dd3fc', '#6b4226', '#bae6fd', '#facc15', '#4ade80'];
-      const pieces = Array.from({ length: 110 }, () => ({
-        x: canvas.width * (0.2 + Math.random() * 0.6),
-        y: canvas.height * 0.55,
-        vx: (Math.random() - 0.5) * 14,
-        vy: -(Math.random() * 12 + 7),
-        size: Math.random() * 8 + 5,
-        color: colors[Math.floor(Math.random() * colors.length)],
-        rot: Math.random() * 360,
-        vRot: (Math.random() - 0.5) * 14
-      }));
-      let frame = 0;
-      function tick() {
-        frame++;
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        pieces.forEach(p => {
-          p.x += p.vx; p.y += p.vy; p.vy += 0.42; p.rot += p.vRot;
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate((p.rot * Math.PI) / 180);
-          ctx.fillStyle = p.color;
-          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
-          ctx.restore();
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function handleOptionAnswer(qIdx, oIdx, btnElement) {
+        const card = document.getElementById(`q-card-${qIdx}`);
+        if (card.dataset.answered === 'true') return;
+        card.dataset.answered = 'true';
+
+        const q = currentQuestions[qIdx];
+        const chosen = q.options[oIdx];
+        const isCorrect = chosen.trim().toLowerCase() === q.answer.trim().toLowerCase();
+
+        const buttons = card.querySelectorAll('.option-btn');
+        buttons.forEach((b, i) => {
+            b.disabled = true;
+            if (q.options[i].trim().toLowerCase() === q.answer.trim().toLowerCase()) {
+                b.classList.add('correct');
+            }
         });
-        if (frame < 95) requestAnimationFrame(tick);
-        else ctx.clearRect(0, 0, canvas.width, canvas.height);
-      }
-      requestAnimationFrame(tick);
-    }
 
-    function showToast(msg) {
-      const toast = document.getElementById('celebrationToast');
-      document.getElementById('celebrationToastText').textContent = msg;
-      toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 3300);
-    }
-
-    let tourSteps = [];
-    let tourIdx = 0;
-
-    function isReturningUser() {
-      return !!(
-        (appData.history && appData.history.length > 0) ||
-        localStorage.getItem(STORAGE_KEY) ||
-        localStorage.getItem(PREFS_KEY)
-      );
-    }
-
-    function startOnboardingTour(force = false) {
-      if (!force) {
-        if (localStorage.getItem(TOUR_KEY) === '1') return;
-        if (isReturningUser()) {
-          localStorage.setItem(TOUR_KEY, '1');
-          return;
+        if (!isCorrect) {
+            btnElement.classList.add('wrong');
         }
-      }
-      switchView('generator');
-      tourSteps = t('tourSteps').filter(s => {
-        const el = document.querySelector(s.target);
-        return el && el.offsetParent !== null;
-      });
-      if (!tourSteps.length) return;
-      tourIdx = 0;
-      document.getElementById('tourOverlay').classList.add('active');
-      renderTourStep();
+
+        finalizeQuestion(qIdx, isCorrect, q.answer, q.explanation);
     }
 
-    function renderTourStep() {
-      const step = tourSteps[tourIdx];
-      if (!step) return endOnboardingTour();
-      const el = document.querySelector(step.target);
-      if (!el) return endOnboardingTour();
+    function handleFillAnswer(qIdx, btnElement) {
+        const card = document.getElementById(`q-card-${qIdx}`);
+        if (card.dataset.answered === 'true') return;
 
-      el.scrollIntoView({ behavior: 'auto', block: 'center' });
-      requestAnimationFrame(() => {
-        const rect = el.getBoundingClientRect();
-        const pad = 6;
-        const spot = document.getElementById('tourSpotlight');
-        spot.style.top = (rect.top - pad) + 'px';
-        spot.style.left = (rect.left - pad) + 'px';
-        spot.style.width = (rect.width + pad * 2) + 'px';
-        spot.style.height = (rect.height + pad * 2) + 'px';
+        const input = document.getElementById(`fill-input-${qIdx}`);
+        const userVal = input.value.trim();
+        if (!userVal) return;
 
-        document.getElementById('tourStepBadge').textContent = `${tourIdx + 1} / ${tourSteps.length}`;
-        document.getElementById('tourTitle').textContent = step.title;
-        document.getElementById('tourDesc').textContent = step.desc;
-        document.getElementById('tourSkipBtn').textContent = t('tourSkip');
-        document.getElementById('tourPrevBtn').textContent = t('tourPrev');
-        document.getElementById('tourPrevBtn').disabled = (tourIdx === 0);
-        document.getElementById('tourNextBtn').textContent = (tourIdx === tourSteps.length - 1) ? t('tourDone') : t('tourNext');
+        card.dataset.answered = 'true';
+        input.disabled = true;
+        btnElement.disabled = true;
 
-        const pop = document.getElementById('tourPopover');
-        const popRect = pop.getBoundingClientRect();
-        let top = rect.bottom + 14;
-        if (top + popRect.height > window.innerHeight - 14) {
-          top = Math.max(14, rect.top - popRect.height - 14);
+        const q = currentQuestions[qIdx];
+        const isCorrect = userVal.toLowerCase() === q.answer.trim().toLowerCase();
+
+        finalizeQuestion(qIdx, isCorrect, q.answer, q.explanation);
+    }
+
+    function finalizeQuestion(qIdx, isCorrect, correctAnswer, explanation) {
+        answeredCount++;
+        if (isCorrect) correctCount++;
+
+        const fb = document.getElementById(`feedback-${qIdx}`);
+        fb.classList.add('show', isCorrect ? 'correct' : 'wrong');
+        fb.innerHTML = isCorrect
+            ? `✓ إجابة صحيحة! <br><small>${escapeHtml(explanation || '')}</small>`
+            : `✕ الإجابة الصحيحة هي: <strong>${escapeHtml(correctAnswer)}</strong><br><small>${escapeHtml(explanation || '')}</small>`;
+
+        updateProgress();
+
+        if (answeredCount === currentQuestions.length) {
+            showFinalScore();
         }
-        let left = rect.left + (rect.width / 2) - (popRect.width / 2);
-        left = Math.max(14, Math.min(window.innerWidth - popRect.width - 14, left));
-        pop.style.top = top + 'px';
-        pop.style.left = left + 'px';
-      });
     }
 
-    function nextTourStep() {
-      if (tourIdx < tourSteps.length - 1) { tourIdx++; renderTourStep(); }
-      else endOnboardingTour();
+    function updateProgress() {
+        const total = currentQuestions.length;
+        const pct = total ? Math.round((answeredCount / total) * 100) : 0;
+        document.getElementById('progressBar').style.width = pct + '%';
+        document.getElementById('progressText').textContent = `${answeredCount} / ${total}`;
     }
 
-    function prevTourStep() {
-      if (tourIdx > 0) { tourIdx--; renderTourStep(); }
+    function showFinalScore() {
+        const total = currentQuestions.length;
+        const pct = Math.round((correctCount / total) * 100);
+        const scoreBox = document.getElementById('scoreBox');
+        document.getElementById('scoreValue').textContent = `${correctCount} / ${total} (${pct}%)`;
+        document.getElementById('scoreMessage').textContent =
+            pct >= 85 ? 'ممتاز يا دكتور! استيعاب رائع للمحاضرة 🌟' :
+            pct >= 65 ? 'جيد جداً! راجع النقاط التي أخطأت فيها لتثبيت المعلومة 👍' :
+            'بداية جيدة، جرب مراجعة الملف وإعادة الاختبار مرة أخرى 💪';
+        scoreBox.style.display = 'block';
+        scoreBox.scrollIntoView({ behavior: 'smooth' });
     }
 
-    function endOnboardingTour() {
-      document.getElementById('tourOverlay').classList.remove('active');
-      localStorage.setItem(TOUR_KEY, '1');
+    function resetApp() {
+        document.getElementById('quizSection').style.display = 'none';
+        document.getElementById('setupSection').style.display = 'block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+</script>
 
-    window.addEventListener('resize', () => {
-      if (document.getElementById('tourOverlay').classList.contains('active')) renderTourStep();
-    });
-
-    setTimeout(() => startOnboardingTour(false), 1200);
-    applyPreferences();
-  </script>
 </body>
 </html>
