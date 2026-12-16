@@ -1,23 +1,620 @@
 
-    function showFinalScore() {
-        const total = currentQuestions.length;
-        const pct = Math.round((correctCount / total) * 100);
-        const scoreBox = document.getElementById('scoreBox');
-        document.getElementById('scoreValue').textContent = `${correctCount} / ${total} (${pct}%)`;
-        document.getElementById('scoreMessage').textContent =
-            pct >= 85 ? 'ممتاز يا دكتور! استيعاب رائع للمحاضرة 🌟' :
-            pct >= 65 ? 'جيد جداً! راجع النقاط التي أخطأت فيها لتثبيت المعلومة 👍' :
-            'بداية جيدة، جرب مراجعة الملف وإعادة الاختبار مرة أخرى 💪';
-        scoreBox.style.display = 'block';
-        scoreBox.scrollIntoView({ behavior: 'smooth' });
+3. Difficulty & Style: ${diffRules[difficulty] || diffRules.college}
+4. Language: Match the primary language of the lecture text (if the text is in English, write questions and options in English; if Arabic, write in Arabic; preserve English scientific/medical terminology).
+5. For "mcq": provide 4 plausible, closely related options from the same domain/drug class. Avoid obvious fillers.
+6. For "tf": options MUST be ["${t('trueOpt')}", "${t('falseOpt')}"] and answer MUST be exact match to one of them. Create subtle, non-trivial false statements by reversing clinical/logical relationships.
+7. For "fill": options MUST be [] and answer MUST be a single key term or short phrase (1-3 words) missing from the prompt (indicated by ________).
+8. Return ONLY a valid JSON array matching this exact schema:
+[
+  {
+    "type": "mcq" | "tf" | "fill",
+    "prompt": "Question text",
+    "options": ["Option 1", "Option 2", "Option 3", "Option 4"],
+    "answer": "Exact correct answer",
+    "explanation": "Concise clinical/academic rationale explaining why this is correct"
+  }
+]
+
+Lecture Text:
+${rawText.slice(0, 18000)}`;
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 22000);
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              temperature: 0.4
+            }
+          })
+        });
+
+        clearTimeout(timeoutId);
+        if (!res.ok) throw new Error('Gemini API HTTP ' + res.status);
+
+        const data = await res.json();
+        const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawJson) throw new Error('Empty Gemini response');
+
+        const parsed = JSON.parse(rawJson);
+        if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('Invalid JSON array');
+
+        return parsed.map((item, i) => ({
+          id: 'ai_q_' + i + '_' + Date.now(),
+          type: ['mcq', 'tf', 'fill'].includes(item.type) ? item.type : 'mcq',
+          prompt: String(item.prompt || '').trim(),
+          options: Array.isArray(item.options) ? item.options.map(String) : [],
+          answer: String(item.answer || '').trim(),
+          explanation: String(item.explanation || '').trim()
+        })).filter(q => q.prompt && q.answer);
+      } finally {
+        clearTimeout(timeoutId);
+      }
     }
 
-    function resetApp() {
-        document.getElementById('quizSection').style.display = 'none';
-        document.getElementById('setupSection').style.display = 'block';
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-</script>
+    let currentQuiz = {
+      title: '',
+      questions: [],
+      currentIndex: 0,
+      userAnswers: {},
+      score: 0,
+      timerSeconds: 0,
+      timerInterval: null,
+      engineUsed: 'local'
+    };
 
+    function switchView(viewName) {
+      clearInterval(currentQuiz.timerInterval);
+      ['viewGenerator', 'viewQuiz', 'viewResults', 'viewHistory'].forEach(id => {
+        document.getElementById(id).style.display = 'none';
+      });
+      document.getElementById('exportResultPngBtn').style.display = (viewName === 'results') ? 'inline-flex' : 'none';
+
+      if (viewName === 'generator') document.getElementById('viewGenerator').style.display = 'block';
+      if (viewName === 'quiz') document.getElementById('viewQuiz').style.display = 'block';
+      if (viewName === 'results') document.getElementById('viewResults').style.display = 'block';
+      if (viewName === 'history') {
+        renderHistoryList();
+        document.getElementById('viewHistory').style.display = 'block';
+      }
+    }
+
+    async function startGeneratedQuiz() {
+      const text = document.getElementById('lectureTextInput').value.trim();
+      const title = document.getElementById('quizTitleInput').value.trim() || 'اختبار محاضرة';
+      const mode = document.getElementById('qTypeSelect').value;
+      const count = parseInt(document.getElementById('qCountSelect').value) || 10;
+      const timerMins = parseInt(document.getElementById('examTimerSelect').value) || 0;
+      const apiKey = (document.getElementById('geminiApiKeyInput')?.value || prefs.geminiKey || '').trim();
+      const difficulty = document.getElementById('aiDifficultySelect')?.value || prefs.aiDifficulty || 'college';
+
+      if (text.length < 30) {
+        alert(t('alertShortText'));
+        return;
+      }
+
+      const startBtn = document.getElementById('generateStartBtn');
+      const originalBtnHtml = startBtn.innerHTML;
+      let generated = [];
+      let engineUsed = 'local';
+
+      if (apiKey && navigator.onLine) {
+        try {
+          startBtn.disabled = true;
+          startBtn.innerHTML = t('generatingAiBtn');
+          generated = await generateQuestionsWithGemini(text, mode, count, apiKey, difficulty);
+          if (generated && generated.length > 0) {
+            engineUsed = 'gemini';
+          }
+        } catch (err) {
+          console.warn('Gemini AI failed or offline, falling back smoothly to Smart Local Engine:', err);
+          generated = [];
+        } finally {
+          startBtn.disabled = false;
+          startBtn.innerHTML = originalBtnHtml;
+        }
+      }
+
+      // Seamless fallback to Smart Local Engine if no key, offline, or API error
+      if (!generated || generated.length === 0) {
+        generated = generateSmartQuestions(text, mode, count);
+        engineUsed = 'local';
+      }
+
+      if (generated.length < 1) {
+        alert(t('alertShortText'));
+        return;
+      }
+
+      launchQuizSession(title, generated, timerMins, engineUsed);
+    }
+
+    function launchQuizSession(title, questions, timerMins = 0, engineUsed = 'local') {
+      clearInterval(currentQuiz.timerInterval);
+      currentQuiz = {
+        title,
+        questions,
+        currentIndex: 0,
+        userAnswers: {},
+        score: 0,
+        timerSeconds: timerMins * 60,
+        timerInterval: null,
+        engineUsed
+      };
+
+      document.getElementById('activeQuizTitle').textContent = title;
+      const enginePill = document.getElementById('activeEnginePill');
+      if (enginePill) {
+        enginePill.textContent = engineUsed === 'gemini' ? t('engineGeminiBadge') : t('engineLocalBadge');
+      }
+
+      const timerBadge = document.getElementById('examTimerBadge');
+      if (timerMins > 0) {
+        timerBadge.style.display = 'inline-block';
+        updateExamTimerDisplay();
+        currentQuiz.timerInterval = setInterval(() => {
+          if (currentQuiz.timerSeconds > 0) {
+            currentQuiz.timerSeconds--;
+            updateExamTimerDisplay();
+          } else {
+            clearInterval(currentQuiz.timerInterval);
+            finishQuizAndShowResults();
+          }
+        }, 1000);
+      } else {
+        timerBadge.style.display = 'none';
+      }
+
+      switchView('quiz');
+      renderCurrentQuestion();
+    }
+
+    function updateExamTimerDisplay() {
+      const m = String(Math.floor(currentQuiz.timerSeconds / 60)).padStart(2, '0');
+      const s = String(currentQuiz.timerSeconds % 60).padStart(2, '0');
+      document.getElementById('examTimerBadge').textContent = `⏱️ ${m}:${s}`;
+    }
+
+    function renderCurrentQuestion() {
+      const q = currentQuiz.questions[currentQuiz.currentIndex];
+      const total = currentQuiz.questions.length;
+      const idx = currentQuiz.currentIndex;
+
+      document.getElementById('qCounterText').textContent = t('qCounter', idx + 1, total);
+      document.getElementById('liveScoreText').textContent = t('liveScore', currentQuiz.score);
+      document.getElementById('quizProgressFill').style.width = `${Math.round(((idx + 1) / total) * 100)}%`;
+
+      const typeNames = { mcq: 'MCQ', tf: 'True / False', fill: 'Fill in the Blank' };
+      document.getElementById('qTypeBadge').textContent = q.subType ? `${typeNames[q.type]} • ${q.subType}` : (typeNames[q.type] || q.type);
+      document.getElementById('questionPromptText').textContent = q.prompt;
+
+      const area = document.getElementById('answerInteractionArea');
+      const fbBox = document.getElementById('instantFeedbackBox');
+      const checkFillBtn = document.getElementById('checkFillBtn');
+      const prevAnswers = currentQuiz.userAnswers[q.id];
+
+      fbBox.className = 'feedback-box';
+      fbBox.innerHTML = '';
+      checkFillBtn.style.display = 'none';
+
+      if (q.type === 'mcq' || q.type === 'tf') {
+        const letters = ['A', 'B', 'C', 'D'];
+        area.innerHTML = `<div class="options-list">${q.options.map((opt, i) => {
+          let cls = 'option-btn';
+          if (prevAnswers !== undefined) {
+            if (opt === q.answer) cls += ' correct';
+            else if (opt === prevAnswers) cls += ' wrong';
+          }
+          return `
+            <button class="${cls}" ${prevAnswers !== undefined ? 'disabled' : ''} onclick="selectOptionAnswer('${escapeHtmlAttr(opt)}')">
+              <span class="option-letter">${q.type === 'tf' ? (i === 0 ? '✓' : '✕') : letters[i]}</span>
+              <span>${opt}</span>
+            </button>
+          `;
+        }).join('')}</div>`;
+      } else if (q.type === 'fill') {
+        const val = prevAnswers !== undefined ? prevAnswers : '';
+        area.innerHTML = `
+          <div class="fill-blank-box">
+            <input type="text" id="fillBlankInput" value="${escapeHtmlAttr(val)}" placeholder="${t('fillPlaceholder')}" ${prevAnswers !== undefined ? 'disabled' : ''} onkeydown="if(event.key==='Enter') submitFillAnswer()" />
+          </div>
+        `;
+        if (prevAnswers === undefined) {
+          checkFillBtn.style.display = 'inline-block';
+        }
+      }
+
+      if (prevAnswers !== undefined) {
+        showQuestionFeedback(q, prevAnswers);
+      }
+
+      document.getElementById('prevQBtn').disabled = (idx === 0);
+      const nextBtn = document.getElementById('nextQBtn');
+      nextBtn.textContent = (idx === total - 1) ? t('finishQBtn') : t('nextQBtn');
+    }
+
+    function escapeHtmlAttr(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function selectOptionAnswer(chosen) {
+      const q = currentQuiz.questions[currentQuiz.currentIndex];
+      if (currentQuiz.userAnswers[q.id] !== undefined) return;
+      currentQuiz.userAnswers[q.id] = chosen;
+      if (chosen.trim().toLowerCase() === q.answer.trim().toLowerCase()) currentQuiz.score++;
+      renderCurrentQuestion();
+    }
+
+    function submitFillAnswer() {
+      const q = currentQuiz.questions[currentQuiz.currentIndex];
+      if (currentQuiz.userAnswers[q.id] !== undefined) return;
+      const input = document.getElementById('fillBlankInput');
+      const val = (input ? input.value : '').trim();
+      if (!val) return;
+      currentQuiz.userAnswers[q.id] = val;
+      if (val.toLowerCase() === q.answer.trim().toLowerCase()) {
+        currentQuiz.score++;
+      }
+      renderCurrentQuestion();
+    }
+
+    function showQuestionFeedback(q, userAns) {
+      const fbBox = document.getElementById('instantFeedbackBox');
+      const isCorrect = userAns.trim().toLowerCase() === q.answer.trim().toLowerCase();
+      fbBox.className = 'feedback-box show ' + (isCorrect ? 'ok' : 'err');
+      fbBox.innerHTML = `
+        <div><strong>${isCorrect ? t('correctFeedback') : t('wrongFeedback', q.answer)}</strong></div>
+        <div style="margin-top:4px; opacity:0.9; font-size:0.86rem;">📖 ${q.explanation}</div>
+      `;
+    }
+
+    function prevQuestion() {
+      if (currentQuiz.currentIndex > 0) {
+        currentQuiz.currentIndex--;
+        renderCurrentQuestion();
+      }
+    }
+
+    function nextQuestion() {
+      if (currentQuiz.currentIndex < currentQuiz.questions.length - 1) {
+        currentQuiz.currentIndex++;
+        renderCurrentQuestion();
+      } else {
+        finishQuizAndShowResults();
+      }
+    }
+
+    function finishQuizAndShowResults() {
+      clearInterval(currentQuiz.timerInterval);
+      const total = currentQuiz.questions.length;
+      const score = currentQuiz.score;
+      const pct = total ? Math.round((score / total) * 100) : 0;
+
+      appData.history.unshift({
+        id: 'res_' + Date.now(),
+        title: currentQuiz.title,
+        score,
+        total,
+        pct,
+        date: new Date().toLocaleDateString()
+      });
+      if (appData.history.length > 50) appData.history.pop();
+      saveData();
+      updateDashboardStats();
+
+      switchView('results');
+      document.getElementById('finalPctText').textContent = `${pct}%`;
+      document.getElementById('finalFracText').textContent = `${score} / ${total}`;
+      document.getElementById('resultHeadline').textContent = pct >= 80 ? t('resultGreat') : (pct >= 50 ? t('resultGood') : t('resultKeepGoing'));
+      document.getElementById('resultSubline').textContent = currentQuiz.title;
+
+      const wrongQs = currentQuiz.questions.filter(q => {
+        const ua = currentQuiz.userAnswers[q.id] || '';
+        return ua.trim().toLowerCase() !== q.answer.trim().toLowerCase();
+      });
+      document.getElementById('retryWrongBtn').style.display = wrongQs.length > 0 ? 'inline-block' : 'none';
+
+      if (pct >= 75) {
+        playFanfare();
+        launchConfetti();
+        showToast(t('resultGreat'));
+      }
+
+      const reviewList = document.getElementById('detailedReviewList');
+      reviewList.innerHTML = currentQuiz.questions.map((q, i) => {
+        const ua = currentQuiz.userAnswers[q.id] || '—';
+        const isOk = ua.trim().toLowerCase() === q.answer.trim().toLowerCase();
+        return `
+          <div class="review-item ${isOk ? 'is-correct' : 'is-wrong'}">
+            <div style="font-weight:700; margin-bottom:4px;">${i + 1}. ${q.prompt}</div>
+            <div style="font-size:0.88rem; color:${isOk ? 'var(--success)' : 'var(--danger)'}; font-weight:700;">
+              ${isOk ? '✅' : '❌'} إجابتك / Your answer: ${ua}
+            </div>
+            ${!isOk ? `<div style="font-size:0.88rem; color:var(--success); font-weight:700;">✔️ الصحيح / Correct: ${q.answer}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function retrySameQuiz() {
+      launchQuizSession(currentQuiz.title, currentQuiz.questions, 0, currentQuiz.engineUsed);
+    }
+
+    function retryWrongOnly() {
+      const wrongQs = currentQuiz.questions.filter(q => {
+        const ua = currentQuiz.userAnswers[q.id] || '';
+        return ua.trim().toLowerCase() !== q.answer.trim().toLowerCase();
+      });
+      if (wrongQs.length) {
+        launchQuizSession(currentQuiz.title + ' (مراجعة الأخطاء)', wrongQs, 0, currentQuiz.engineUsed);
+      }
+    }
+
+    function updateDashboardStats() {
+      const hist = appData.history || [];
+      const count = hist.length;
+      const avg = count ? Math.round(hist.reduce((acc, item) => acc + item.pct, 0) / count) : 0;
+      const best = count ? Math.max(...hist.map(h => h.pct)) : 0;
+      document.getElementById('avgScoreDisplay').textContent = `${avg}%`;
+      document.getElementById('totalQuizzesDisplay').textContent = t('quizzesDoneText', count);
+      document.getElementById('bestStreakBadge').textContent = `${best}% 🏆`;
+    }
+
+    function renderHistoryList() {
+      const container = document.getElementById('historyListContainer');
+      const hist = appData.history || [];
+      if (!hist.length) {
+        container.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding:24px;">${t('noHistoryText')}</p>`;
+        return;
+      }
+      container.innerHTML = hist.map(item => `
+        <div class="history-card">
+          <div>
+            <div style="font-weight:700; font-size:1rem;">${item.title}</div>
+            <div style="font-size:0.82rem; color:var(--text-muted);">${item.date} • ${item.score} / ${item.total}</div>
+          </div>
+          <div class="baby-badge">${item.pct}%</div>
+        </div>
+      `).join('');
+    }
+
+    function clearQuizHistory() {
+      if (!confirm('هل تريد مسح سجل الدرجات بالكامل؟')) return;
+      appData.history = [];
+      saveData();
+      updateDashboardStats();
+      renderHistoryList();
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `quizme-backup-${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && Array.isArray(parsed.history)) {
+            appData = parsed;
+            saveData();
+            updateDashboardStats();
+            alert('تم استعادة النسخة الاحتياطية بنجاح!');
+          }
+        } catch (err) {
+          alert('ملف النسخة الاحتياطية غير صالح.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function exportQuizResultPNG() {
+      const total = currentQuiz.questions.length;
+      const score = currentQuiz.score;
+      const pct = total ? Math.round((score / total) * 100) : 0;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 900;
+      canvas.height = 460;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = prefs.dark ? '#17100b' : '#faf6ef';
+      ctx.fillRect(0, 0, 900, 460);
+
+      ctx.fillStyle = '#6b4226';
+      ctx.fillRect(0, 0, 900, 115);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fillRect(0, 111, 900, 5);
+
+      ctx.fillStyle = '#bae6fd';
+      ctx.font = 'bold 34px "Reem Kufi", serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(t('appName') + ' — Result Card', 450, 68);
+
+      ctx.fillStyle = prefs.dark ? '#faf3e8' : '#362214';
+      ctx.font = 'bold 26px "Reem Kufi", serif';
+      ctx.fillText(currentQuiz.title, 450, 185);
+
+      ctx.fillStyle = '#0284c7';
+      ctx.font = 'bold 64px "Reem Kufi", serif';
+      ctx.fillText(`${pct}% (${score}/${total})`, 450, 285);
+
+      ctx.fillStyle = '#7a5c46';
+      ctx.font = '20px "Reem Kufi", serif';
+      ctx.fillText(new Date().toLocaleDateString(), 450, 355);
+
+      canvas.toBlob(blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `quizme-result-${Date.now()}.png`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+    }
+
+    function playFanfare() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.14, ctx.currentTime + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.08 + 0.5);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.08);
+          osc.stop(ctx.currentTime + i * 0.08 + 0.52);
+        });
+      } catch (e) {}
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById('celebrationCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#7dd3fc', '#6b4226', '#bae6fd', '#facc15', '#4ade80'];
+      const pieces = Array.from({ length: 110 }, () => ({
+        x: canvas.width * (0.2 + Math.random() * 0.6),
+        y: canvas.height * 0.55,
+        vx: (Math.random() - 0.5) * 14,
+        vy: -(Math.random() * 12 + 7),
+        size: Math.random() * 8 + 5,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * 360,
+        vRot: (Math.random() - 0.5) * 14
+      }));
+      let frame = 0;
+      function tick() {
+        frame++;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.x += p.vx; p.y += p.vy; p.vy += 0.42; p.rot += p.vRot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          ctx.restore();
+        });
+        if (frame < 95) requestAnimationFrame(tick);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('celebrationToast');
+      document.getElementById('celebrationToastText').textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3300);
+    }
+
+    let tourSteps = [];
+    let tourIdx = 0;
+
+    function isReturningUser() {
+      return !!(
+        (appData.history && appData.history.length > 0) ||
+        localStorage.getItem(STORAGE_KEY) ||
+        localStorage.getItem(PREFS_KEY)
+      );
+    }
+
+    function startOnboardingTour(force = false) {
+      if (!force) {
+        if (localStorage.getItem(TOUR_KEY) === '1') return;
+        if (isReturningUser()) {
+          localStorage.setItem(TOUR_KEY, '1');
+          return;
+        }
+      }
+      switchView('generator');
+      tourSteps = t('tourSteps').filter(s => {
+        const el = document.querySelector(s.target);
+        return el && el.offsetParent !== null;
+      });
+      if (!tourSteps.length) return;
+      tourIdx = 0;
+      document.getElementById('tourOverlay').classList.add('active');
+      renderTourStep();
+    }
+
+    function renderTourStep() {
+      const step = tourSteps[tourIdx];
+      if (!step) return endOnboardingTour();
+      const el = document.querySelector(step.target);
+      if (!el) return endOnboardingTour();
+
+      el.scrollIntoView({ behavior: 'auto', block: 'center' });
+      requestAnimationFrame(() => {
+        const rect = el.getBoundingClientRect();
+        const pad = 6;
+        const spot = document.getElementById('tourSpotlight');
+        spot.style.top = (rect.top - pad) + 'px';
+        spot.style.left = (rect.left - pad) + 'px';
+        spot.style.width = (rect.width + pad * 2) + 'px';
+        spot.style.height = (rect.height + pad * 2) + 'px';
+
+        document.getElementById('tourStepBadge').textContent = `${tourIdx + 1} / ${tourSteps.length}`;
+        document.getElementById('tourTitle').textContent = step.title;
+        document.getElementById('tourDesc').textContent = step.desc;
+        document.getElementById('tourSkipBtn').textContent = t('tourSkip');
+        document.getElementById('tourPrevBtn').textContent = t('tourPrev');
+        document.getElementById('tourPrevBtn').disabled = (tourIdx === 0);
+        document.getElementById('tourNextBtn').textContent = (tourIdx === tourSteps.length - 1) ? t('tourDone') : t('tourNext');
+
+        const pop = document.getElementById('tourPopover');
+        const popRect = pop.getBoundingClientRect();
+        let top = rect.bottom + 14;
+        if (top + popRect.height > window.innerHeight - 14) {
+          top = Math.max(14, rect.top - popRect.height - 14);
+        }
+        let left = rect.left + (rect.width / 2) - (popRect.width / 2);
+        left = Math.max(14, Math.min(window.innerWidth - popRect.width - 14, left));
+        pop.style.top = top + 'px';
+        pop.style.left = left + 'px';
+      });
+    }
+
+    function nextTourStep() {
+      if (tourIdx < tourSteps.length - 1) { tourIdx++; renderTourStep(); }
+      else endOnboardingTour();
+    }
+
+    function prevTourStep() {
+      if (tourIdx > 0) { tourIdx--; renderTourStep(); }
+    }
+
+    function endOnboardingTour() {
+      document.getElementById('tourOverlay').classList.remove('active');
+      localStorage.setItem(TOUR_KEY, '1');
+    }
+
+    window.addEventListener('resize', () => {
+      if (document.getElementById('tourOverlay').classList.contains('active')) renderTourStep();
+    });
+
+    setTimeout(() => startOnboardingTour(false), 1200);
+    applyPreferences();
+  </script>
 </body>
 </html>
