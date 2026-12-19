@@ -82,96 +82,20 @@
     .tool-btn:hover, .tool-select:hover { background: rgba(125,211,252,0.25); }
 
     .theme-switch {
-      position: relative;
-      width: 74px;
-      height: 36px;
+      position: relative; width: 74px; height: 36px;
       background: linear-gradient(135deg, #bae6fd 0%, #38bdf8 100%);
-      border-radius: 999px;
-      border: 2px solid #e0f2fe;
-      cursor: pointer;
-      padding: 0;
-      overflow: hidden;
-      transition: all 0.45s ease;
-      box-shadow: inset 0 2px 6px rgba(2, 132, 199, 0.25), 0 2px 8px rgba(0, 0, 0, 0.2);
-      flex-shrink: 0;
+      border-radius: 999px; border: 2px solid #e0f2fe; cursor: pointer; padding: 0; overflow: hidden;
+      transition: all 0.45s ease; box-shadow: inset 0 2px 6px rgba(2, 132, 199, 0.25), 0 2px 8px rgba(0, 0, 0, 0.2); flex-shrink: 0;
     }
-
-    body.dark-mode .theme-switch {
-      background: linear-gradient(135deg, #2b1a10 0%, #4a2e1b 100%);
-      border-color: #7dd3fc;
-      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55), 0 0 12px rgba(125, 211, 252, 0.35);
-    }
-
-    .switch-stars {
-      position: absolute;
-      top: 7px;
-      left: 11px;
-      font-size: 11px;
-      color: #bae6fd;
-      opacity: 0;
-      transform: translateY(-8px) scale(0.5);
-      transition: all 0.45s ease;
-      pointer-events: none;
-      letter-spacing: 2px;
-    }
-
-    body.dark-mode .switch-stars {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
-
-    .switch-clouds {
-      position: absolute;
-      top: 8px;
-      right: 10px;
-      font-size: 12px;
-      color: #ffffff;
-      opacity: 0.95;
-      transition: all 0.45s ease;
-      pointer-events: none;
-    }
-
-    body.dark-mode .switch-clouds {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-
-    .switch-knob {
-      position: absolute;
-      top: 3px;
-      left: 4px;
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      background: #fef08a;
-      box-shadow: 0 0 10px #fef08a, 0 2px 5px rgba(0, 0, 0, 0.25);
-      transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.45s ease;
-    }
-
-    .switch-knob::after {
-      content: '';
-      position: absolute;
-      top: -3px;
-      right: -3px;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: #331f13;
-      transform: scale(0);
-      opacity: 0;
-      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s ease;
-    }
-
-    body.dark-mode .switch-knob {
-      transform: translateX(36px) rotate(-25deg);
-      background: #e0f2fe;
-      box-shadow: 0 0 12px rgba(125, 211, 252, 0.85);
-    }
-
-    body.dark-mode .switch-knob::after {
-      transform: scale(1);
-      opacity: 1;
-    }
+    body.dark-mode .theme-switch { background: linear-gradient(135deg, #2b1a10 0%, #4a2e1b 100%); border-color: #7dd3fc; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55), 0 0 12px rgba(125, 211, 252, 0.35); }
+    .switch-stars { position: absolute; top: 7px; left: 11px; font-size: 11px; color: #bae6fd; opacity: 0; transform: translateY(-8px) scale(0.5); transition: all 0.45s ease; pointer-events: none; letter-spacing: 2px; }
+    body.dark-mode .switch-stars { opacity: 1; transform: translateY(0) scale(1); }
+    .switch-clouds { position: absolute; top: 8px; right: 10px; font-size: 12px; color: #ffffff; opacity: 0.95; transition: all 0.45s ease; pointer-events: none; }
+    body.dark-mode .switch-clouds { opacity: 0; transform: translateY(8px); }
+    .switch-knob { position: absolute; top: 3px; left: 4px; width: 26px; height: 26px; border-radius: 50%; background: #fef08a; box-shadow: 0 0 10px #fef08a, 0 2px 5px rgba(0, 0, 0, 0.25); transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.45s ease; }
+    .switch-knob::after { content: ''; position: absolute; top: -3px; right: -3px; width: 20px; height: 20px; border-radius: 50%; background: #331f13; transform: scale(0); opacity: 0; transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s ease; }
+    body.dark-mode .switch-knob { transform: translateX(36px) rotate(-25deg); background: #e0f2fe; box-shadow: 0 0 12px rgba(125, 211, 252, 0.85); }
+    body.dark-mode .switch-knob::after { transform: scale(1); opacity: 1; }
 
     .header-main { max-width: 1120px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
     .brand-title { font-size: 1.95rem; font-weight: 700; color: var(--baby-blue); letter-spacing: 0.4px; line-height: 1.15; text-shadow: 0 2px 8px rgba(0,0,0,0.22); }
@@ -279,29 +203,15 @@
     .guide-section-box ul { padding-right: 18px; font-size: 0.9rem; line-height: 1.7; }
     html[dir="ltr"] .guide-section-box ul { padding-right: 0; padding-left: 18px; }
 
-    .chat-session-divider {
-      display: flex; align-items: center; gap: 10px; margin: 14px 0 8px;
-      color: var(--text-muted); font-size: 0.82rem; font-weight: 700; align-self: stretch;
-    }
-    .chat-session-divider::before, .chat-session-divider::after {
-      content: ''; flex: 1; height: 1px; border-top: 1.5px dashed var(--border);
-    }
-    .chat-session-divider span {
-      background: var(--cream-card); border: 1px solid var(--border);
-      padding: 2px 10px; border-radius: 999px; white-space: nowrap;
-    }
+    .chat-session-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0 8px; color: var(--text-muted); font-size: 0.82rem; font-weight: 700; align-self: stretch; }
+    .chat-session-divider::before, .chat-session-divider::after { content: ''; flex: 1; height: 1px; border-top: 1.5px dashed var(--border); }
+    .chat-session-divider span { background: var(--cream-card); border: 1px solid var(--border); padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
 
     @media print {
       body * { visibility: hidden; }
       #printableSummaryArea, #printableSummaryArea * { visibility: visible; }
-      #printableSummaryArea {
-        position: absolute; inset: 0; width: 100%; padding: 24px;
-        background: #fff !important; color: #111 !important;
-        font-size: 13pt; line-height: 1.75; direction: rtl; white-space: pre-wrap;
-      }
-      #printableSummaryArea h1 {
-        font-size: 18pt; margin-bottom: 12px; border-bottom: 2px solid #222; padding-bottom: 6px;
-      }
+      #printableSummaryArea { position: absolute; inset: 0; width: 100%; padding: 24px; background: #fff !important; color: #111 !important; font-size: 13pt; line-height: 1.75; direction: rtl; white-space: pre-wrap; }
+      #printableSummaryArea h1 { font-size: 18pt; margin-bottom: 12px; border-bottom: 2px solid #222; padding-bottom: 6px; }
     }
   </style>
 </head>
@@ -657,7 +567,9 @@
         focusTab: 'تركيز 25د',
         breakTab: 'راحة 5د',
         qCounter: 'سؤال {n} من {t}',
-        liveScore: 'النقاط: {s}'
+        liveScore: 'النقاط: {s}',
+        ocr404Advice: 'خدمة قراءة الصور (OCR) غير متاحة حالياً (HTTP 404) — غالباً لأن المحاضرة صور أو سلايدات مصورة. نصيحة: جرّب لصق أو رفع المحاضرة كنص (Text / TXT) في المربع بالأعلى.',
+        ocrImageErrorAdvice: 'تعذر استخراج النص من الصور/الـ PDF المصور ({err}). نصيحة: إذا كانت المحاضرة كلها صور، جرّب وضع المحاضرة كنص (Text / TXT) مباشرة في مربع النص.'
       },
       en: {
         appName: 'QuizMe',
@@ -721,7 +633,9 @@
         focusTab: 'Focus 25m',
         breakTab: 'Break 5m',
         qCounter: 'Question {n} of {t}',
-        liveScore: 'Score: {s}'
+        liveScore: 'Score: {s}',
+        ocr404Advice: 'Image OCR service is currently unavailable (HTTP 404) — usually because the lecture is images or scanned slides. Tip: try pasting or uploading the lecture as text (Text / TXT) in the box above.',
+        ocrImageErrorAdvice: 'Could not extract text from the images/scanned PDF ({err}). Tip: if the lecture is all images, try pasting/providing the lecture as text (Text / TXT).'
       },
       fr: {
         appName: 'QuizMe',
@@ -785,7 +699,9 @@
         focusTab: 'Focus 25m',
         breakTab: 'Pause 5m',
         qCounter: 'Question {n} sur {t}',
-        liveScore: 'Score : {s}'
+        liveScore: 'Score : {s}',
+        ocr404Advice: 'Le service OCR est indisponible (HTTP 404), souvent car le cours est composé d’images ou de diapositives scannées. Conseil : essayez de coller ou d’importer le cours au format texte (Text / TXT).',
+        ocrImageErrorAdvice: 'Impossible d’extraire le texte des images/PDF scanné ({err}). Conseil : si le cours est uniquement en images, essayez de le fournir en texte (Text / TXT).'
       }
     };
 
@@ -984,13 +900,63 @@
         .trim();
     }
 
+    var ONLINE_AI_PROXY_URL = 'https://quizme-groq-proxy.bakrelshaar.workers.dev';
+    var WORKER_PROXY_URLS = [
+      'https://quizme-groq-proxy.bakrelshaar.workers.dev',
+      'https://icy-wood-6e59.bakrelshaar.workers.dev'
+    ];
+
+    async function fetchProxyWithFallback(payload, timeoutMs) {
+      var limitMs = timeoutMs || 16000;
+      var lastErr = null;
+      for (var i = 0; i < WORKER_PROXY_URLS.length; i++) {
+        var url = WORKER_PROXY_URLS[i];
+        var controller = new AbortController();
+        var timer = setTimeout(function () { controller.abort(new DOMException('Timeout', 'AbortError')); }, limitMs);
+        try {
+          var res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify(payload)
+          });
+          clearTimeout(timer);
+          if (res.ok) return res;
+          if (res.status === 404 && payload && payload.action === 'ocr') {
+            var err404 = new Error('OCR HTTP 404');
+            err404.status = 404;
+            err404.isOcr404 = true;
+            lastErr = err404;
+            continue;
+          }
+          if (res.status !== 429 && res.status < 500) {
+            return res;
+          }
+          lastErr = new Error('Proxy HTTP ' + res.status + ' (' + url + ')');
+        } catch (err) {
+          clearTimeout(timer);
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error('All workers failed');
+    }
+
+    function formatOcrErrorMessage(err) {
+      var msg = err && err.message ? err.message : String(err || '');
+      if ((err && err.isOcr404) || /404/.test(msg)) {
+        return t('ocr404Advice');
+      }
+      return t('ocrImageErrorAdvice', { err: msg });
+    }
+
     async function extractTextFromImagesViaProxy(dataUrls) {
-      var res = await fetch(ONLINE_AI_PROXY_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'ocr', images: dataUrls })
-      });
-      if (!res.ok) throw new Error('OCR HTTP ' + res.status);
+      var res = await fetchProxyWithFallback({ action: 'ocr', images: dataUrls }, 16000);
+      if (!res.ok) {
+        var ocrErr = new Error('OCR HTTP ' + res.status);
+        ocrErr.status = res.status;
+        if (res.status === 404) ocrErr.isOcr404 = true;
+        throw ocrErr;
+      }
       var data = await res.json();
       return (data && data.text ? data.text : '').trim();
     }
@@ -1035,7 +1001,7 @@
           textEl.value = (textEl.value ? textEl.value + '\n\n' : '') + ocrText;
           statusEl.textContent = 'تم استخراج النص من ' + imageFiles.length + ' صورة بنجاح!';
         } catch (err) {
-          statusEl.textContent = 'تعذر قراءة الصورة: ' + (err && err.message ? err.message : err);
+          statusEl.textContent = formatOcrErrorMessage(err);
         }
         event.target.value = '';
         return;
@@ -1062,14 +1028,20 @@
               var pg = await pdf.getPage(p);
               pageUrls.push(await renderPdfPageToDataUrl(pg));
             }
-            fullText = await extractTextFromImagesViaProxy(pageUrls);
-            statusEl.textContent = 'تم استخراج النص من ' + maxPages + ' صفحة مصورة بنجاح!';
+            try {
+              fullText = await extractTextFromImagesViaProxy(pageUrls);
+              statusEl.textContent = 'تم استخراج النص من ' + maxPages + ' صفحة مصورة بنجاح!';
+            } catch (ocrErr) {
+              statusEl.textContent = formatOcrErrorMessage(ocrErr);
+              event.target.value = '';
+              return;
+            }
           } else {
             statusEl.textContent = 'تم استخراج النص بنجاح (' + pdf.numPages + ' صفحة)';
           }
           textEl.value = fullText.trim();
         } catch (err) {
-          statusEl.textContent = 'تعذر قراءة PDF: ' + (err && err.message ? err.message : err);
+          statusEl.textContent = formatOcrErrorMessage(err);
         }
       } else {
         var reader = new FileReader();
@@ -1253,38 +1225,28 @@
       title: '', questions: [], currentIndex: 0, userAnswers: {}, score: 0, timerSeconds: 0, timerInterval: null, engineUsed: 'online'
     };
 
-    var ONLINE_AI_PROXY_URL = 'https://quizme-groq-proxy.bakrelshaar.workers.dev';
-
     async function generateQuestionsViaProxy(rawText, mode, count, difficulty) {
-      var controller = new AbortController();
-      var timeoutId = setTimeout(function () { controller.abort(); }, 45000);
-      try {
-        var res = await fetch(ONLINE_AI_PROXY_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({ text: rawText.slice(0, 14000), mode: mode, count: count, difficulty: difficulty, strictLectureOnly: true })
-        });
-        if (!res.ok) throw new Error('Proxy HTTP ' + res.status);
-        var data = await res.json();
-        var list = Array.isArray(data) ? data : (data && Array.isArray(data.questions) ? data.questions : []);
-        if (!list.length) throw new Error('Empty proxy response');
-        return list.map(function (item, i) {
-          var qType = (['mcq', 'tf', 'fill'].indexOf(item.type) !== -1) ? item.type : 'mcq';
-          var opts = Array.isArray(item.options) ? item.options.map(String) : [];
-          if (qType === 'tf' && opts.length < 2) opts = ['صح (True)', 'خطأ (False)'];
-          return {
-            id: 'online_q_' + i + '_' + Date.now(),
-            type: qType,
-            prompt: String(item.prompt || item.question || '').trim(),
-            options: opts,
-            answer: String(item.answer || '').trim(),
-            explanation: String(item.explanation || '').trim()
-          };
-        }).filter(function (q) { return q.prompt && getCorrectAnswerText(q); });
-      } finally {
-        clearTimeout(timeoutId);
-      }
+      var res = await fetchProxyWithFallback(
+        { text: rawText.slice(0, 14000), mode: mode, count: count, difficulty: difficulty, strictLectureOnly: true },
+        16000
+      );
+      if (!res.ok) throw new Error('Proxy HTTP ' + res.status);
+      var data = await res.json();
+      var list = Array.isArray(data) ? data : (data && Array.isArray(data.questions) ? data.questions : []);
+      if (!list.length) throw new Error('Empty proxy response');
+      return list.map(function (item, i) {
+        var qType = (['mcq', 'tf', 'fill'].indexOf(item.type) !== -1) ? item.type : 'mcq';
+        var opts = Array.isArray(item.options) ? item.options.map(String) : [];
+        if (qType === 'tf' && opts.length < 2) opts = ['صح (True)', 'خطأ (False)'];
+        return {
+          id: 'online_q_' + i + '_' + Date.now(),
+          type: qType,
+          prompt: String(item.prompt || item.question || '').trim(),
+          options: opts,
+          answer: String(item.answer || '').trim(),
+          explanation: String(item.explanation || '').trim()
+        };
+      }).filter(function (q) { return q.prompt && getCorrectAnswerText(q); });
     }
 
     async function startGeneratedQuiz() {
@@ -1683,23 +1645,15 @@
     }
 
     async function fetchOnlineChatOnce(payloadMessages, lectureChunk, promptText, strictLectureOnly, timeoutMs) {
-      var controller = new AbortController();
-      var timeoutId = setTimeout(function () { controller.abort(new DOMException('Timeout', 'AbortError')); }, timeoutMs || 90000);
-      try {
-        var res = await fetch(ONLINE_AI_PROXY_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({ action: 'chat', text: lectureChunk, messages: payloadMessages, prompt: promptText, strictLectureOnly: !!strictLectureOnly })
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        var data = await res.json();
-        var replyText = (data.reply || data.answer || data.content || (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '').trim();
-        if (!replyText) throw new Error('استجابة بدون نص.');
-        return replyText;
-      } finally {
-        clearTimeout(timeoutId);
-      }
+      var res = await fetchProxyWithFallback(
+        { action: 'chat', text: lectureChunk, messages: payloadMessages, prompt: promptText, strictLectureOnly: !!strictLectureOnly },
+        timeoutMs || 16000
+      );
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var data = await res.json();
+      var replyText = (data.reply || data.answer || data.content || (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '').trim();
+      if (!replyText) throw new Error('استجابة بدون نص.');
+      return replyText;
     }
 
     async function sendOnlineChatMessage() {
@@ -1735,7 +1689,7 @@
         var payloadMessages = [{ role: 'system', content: systemMsg }];
         if (fullLectureText) payloadMessages.push({ role: 'system', content: 'Lecture Title: ' + (title || 'Untitled') + '\nLecture Text:\n' + fullLectureText.slice(0, 8000) });
         payloadMessages = payloadMessages.concat(onlineChatHistory.slice(-6), [{ role: 'user', content: prompt }]);
-        var finalReply = await fetchOnlineChatOnce(payloadMessages, fullLectureText.slice(0, 8000), prompt, strictMode, 90000);
+        var finalReply = await fetchOnlineChatOnce(payloadMessages, fullLectureText.slice(0, 8000), prompt, strictMode, 16000);
         if (assistantBubble) assistantBubble.textContent = finalReply;
         onlineChatHistory.push({ role: 'user', content: prompt });
         onlineChatHistory.push({ role: 'assistant', content: finalReply });
