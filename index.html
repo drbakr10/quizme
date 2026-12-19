@@ -368,7 +368,7 @@
         <div class="online-chat-header">
           <div class="section-heading" style="margin-bottom:0;">💬 شات Online AI مع المحاضرة</div>
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-            <span class="engine-status-pill" id="onlineChatStatusPill">🌐 متصل بـ Groq Proxy</span>
+            <span class="engine-status-pill" id="onlineChatStatusPill">🌐 Groq Primary + OpenRouter Fallback</span>
             <button type="button" class="pomo-btn start" onclick="startNewChatSession()">➕ شات / محاضرة جديدة</button>
             <button type="button" class="pomo-btn" onclick="clearOnlineAiChat()">🧹 مسح الشات</button>
             <button type="button" class="pomo-btn" onclick="deleteOnlineChatHistory()">🗑️ حذف السجل</button>
@@ -468,7 +468,7 @@
             <li><strong>الدليل:</strong> يفتح هذه النافذة.</li>
             <li><strong>تثبيت التطبيق:</strong> يثبت الموقع كتطبيق مستقل.</li>
             <li><strong>الوضع الليلي/النهاري:</strong> يبدّل الثيم.</li>
-            <li><strong>Online AI:</strong> توليد الاختبارات ومناقشة المحاضرات عبر API.</li>
+            <li><strong>Online AI:</strong> توليد الاختبارات ومناقشة المحاضرات مع تحويل تلقائي بين Groq وOpenRouter.</li>
           </ul>
         </div>
       </div>
@@ -568,7 +568,7 @@
         breakTab: 'راحة 5د',
         qCounter: 'سؤال {n} من {t}',
         liveScore: 'النقاط: {s}',
-        ocr404Advice: 'خدمة قراءة الصور (OCR) غير متاحة حالياً (HTTP 404) — غالباً لأن المحاضرة صور أو سلايدات مصورة. نصيحة: جرّب لصق أو رفع المحاضرة كنص (Text / TXT) في المربع بالأعلى.',
+        ocr404Advice: 'خدمة قراءة الصور (OCR) غير متاحة حالياً (HTTP 404) — غالباً لأن المحاضرة صور أو سلايدات مصورة. نصيحة: جرّب نسخ نص المحاضرة أو لصقه/رفعه كملف نصي (TXT/Text) في المربع بالأعلى.',
         ocrImageErrorAdvice: 'تعذر استخراج النص من الصور/الـ PDF المصور ({err}). نصيحة: إذا كانت المحاضرة كلها صور، جرّب وضع المحاضرة كنص (Text / TXT) مباشرة في مربع النص.'
       },
       en: {
@@ -634,7 +634,7 @@
         breakTab: 'Break 5m',
         qCounter: 'Question {n} of {t}',
         liveScore: 'Score: {s}',
-        ocr404Advice: 'Image OCR service is currently unavailable (HTTP 404) — usually because the lecture is images or scanned slides. Tip: try pasting or uploading the lecture as text (Text / TXT) in the box above.',
+        ocr404Advice: 'Image OCR service is currently unavailable (HTTP 404) — usually because the lecture consists of images or scanned slides. Tip: try copying and pasting/uploading the lecture as plain text (TXT) in the box above.',
         ocrImageErrorAdvice: 'Could not extract text from the images/scanned PDF ({err}). Tip: if the lecture is all images, try pasting/providing the lecture as text (Text / TXT).'
       },
       fr: {
@@ -700,7 +700,7 @@
         breakTab: 'Pause 5m',
         qCounter: 'Question {n} sur {t}',
         liveScore: 'Score : {s}',
-        ocr404Advice: 'Le service OCR est indisponible (HTTP 404), souvent car le cours est composé d’images ou de diapositives scannées. Conseil : essayez de coller ou d’importer le cours au format texte (Text / TXT).',
+        ocr404Advice: 'Le service OCR est indisponible (HTTP 404), souvent car le cours est composé d’images ou de diapositives scannées. Conseil : essayez de coller ou d’importer le cours au format texte (TXT).',
         ocrImageErrorAdvice: 'Impossible d’extraire le texte des images/PDF scanné ({err}). Conseil : si le cours est uniquement en images, essayez de le fournir en texte (Text / TXT).'
       }
     };
@@ -900,39 +900,38 @@
         .trim();
     }
 
-    var ONLINE_AI_PROXY_URL = 'https://quizme-groq-proxy.bakrelshaar.workers.dev';
     var WORKER_PROXY_URLS = [
-      'https://quizme-groq-proxy.bakrelshaar.workers.dev',
-      'https://icy-wood-6e59.bakrelshaar.workers.dev'
+      { url: 'https://quizme-groq-proxy.bakrelshaar.workers.dev', label: 'Groq Proxy' },
+      { url: 'https://icy-wood-6e59.bakrelshaar.workers.dev', label: 'OpenRouter Fallback' }
     ];
+    var ONLINE_AI_PROXY_URL = WORKER_PROXY_URLS[0].url;
+    var lastUsedProviderLabel = 'Groq Proxy';
 
     async function fetchProxyWithFallback(payload, timeoutMs) {
       var limitMs = timeoutMs || 16000;
       var lastErr = null;
       for (var i = 0; i < WORKER_PROXY_URLS.length; i++) {
-        var url = WORKER_PROXY_URLS[i];
+        var entry = WORKER_PROXY_URLS[i];
         var controller = new AbortController();
         var timer = setTimeout(function () { controller.abort(new DOMException('Timeout', 'AbortError')); }, limitMs);
         try {
-          var res = await fetch(url, {
+          var res = await fetch(entry.url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             signal: controller.signal,
             body: JSON.stringify(payload)
           });
           clearTimeout(timer);
-          if (res.ok) return res;
+          if (res.ok) {
+            lastUsedProviderLabel = entry.label;
+            return { res: res, provider: entry.label };
+          }
+          var err = new Error('Proxy HTTP ' + res.status + ' (' + entry.label + ')');
+          err.status = res.status;
           if (res.status === 404 && payload && payload.action === 'ocr') {
-            var err404 = new Error('OCR HTTP 404');
-            err404.status = 404;
-            err404.isOcr404 = true;
-            lastErr = err404;
-            continue;
+            err.isOcr404 = true;
           }
-          if (res.status !== 429 && res.status < 500) {
-            return res;
-          }
-          lastErr = new Error('Proxy HTTP ' + res.status + ' (' + url + ')');
+          lastErr = err;
         } catch (err) {
           clearTimeout(timer);
           lastErr = err;
@@ -950,14 +949,8 @@
     }
 
     async function extractTextFromImagesViaProxy(dataUrls) {
-      var res = await fetchProxyWithFallback({ action: 'ocr', images: dataUrls }, 16000);
-      if (!res.ok) {
-        var ocrErr = new Error('OCR HTTP ' + res.status);
-        ocrErr.status = res.status;
-        if (res.status === 404) ocrErr.isOcr404 = true;
-        throw ocrErr;
-      }
-      var data = await res.json();
+      var out = await fetchProxyWithFallback({ action: 'ocr', images: dataUrls }, 16000);
+      var data = await out.res.json();
       return (data && data.text ? data.text : '').trim();
     }
 
@@ -1080,9 +1073,7 @@
       }
       return a;
     }
-    function escapeRegExp(str) {
-      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    }
+    function escapeRegExp(str) { return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
     function classifyTerm(term) {
       var lower = term.toLowerCase();
       if (/^\d+(?:\/\d+)?(?:\s*(?:mg|mcg|g|ml|mmhg|%|min|hr|hours|days))?$/i.test(term.trim())) {
@@ -1226,12 +1217,11 @@
     };
 
     async function generateQuestionsViaProxy(rawText, mode, count, difficulty) {
-      var res = await fetchProxyWithFallback(
+      var out = await fetchProxyWithFallback(
         { text: rawText.slice(0, 14000), mode: mode, count: count, difficulty: difficulty, strictLectureOnly: true },
         16000
       );
-      if (!res.ok) throw new Error('Proxy HTTP ' + res.status);
-      var data = await res.json();
+      var data = await out.res.json();
       var list = Array.isArray(data) ? data : (data && Array.isArray(data.questions) ? data.questions : []);
       if (!list.length) throw new Error('Empty proxy response');
       return list.map(function (item, i) {
@@ -1299,7 +1289,7 @@
       };
       document.getElementById('activeQuizTitle').textContent = title;
       var enginePill = document.getElementById('activeEnginePill');
-      if (enginePill) enginePill.textContent = engineUsed === 'online' ? '🌐 Online AI' : '⚡ Local Engine';
+      if (enginePill) enginePill.textContent = engineUsed === 'online' ? ('🌐 ' + lastUsedProviderLabel) : '⚡ Local Engine';
 
       var timerBadge = document.getElementById('examTimerBadge');
       if (timerMins > 0) {
@@ -1361,7 +1351,8 @@
             if (opt === getCorrectAnswerText(q)) cls += ' correct';
             else if (opt === prevAnswers) cls += ' wrong';
           }
-          return '<button class="' + cls + '" ' + (prevAnswers !== undefined ? 'disabled' : '') + ' onclick="selectOptionAnswer(\'' + escapeHtml(opt) + '\')">' +
+          var encoded = encodeURIComponent(opt);
+          return '<button class="' + cls + '" ' + (prevAnswers !== undefined ? 'disabled' : '') + ' onclick="selectOptionAnswer(decodeURIComponent(\'' + encoded + '\'))">' +
             '<span class="option-letter">' + (q.type === 'tf' ? (i === 0 ? '✓' : '✕') : letters[i]) + '</span>' +
             '<span>' + escapeHtml(opt) + '</span></button>';
         }).join('') + '</div>';
@@ -1645,12 +1636,11 @@
     }
 
     async function fetchOnlineChatOnce(payloadMessages, lectureChunk, promptText, strictLectureOnly, timeoutMs) {
-      var res = await fetchProxyWithFallback(
+      var out = await fetchProxyWithFallback(
         { action: 'chat', text: lectureChunk, messages: payloadMessages, prompt: promptText, strictLectureOnly: !!strictLectureOnly },
         timeoutMs || 16000
       );
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      var data = await res.json();
+      var data = await out.res.json();
       var replyText = (data.reply || data.answer || data.content || (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '').trim();
       if (!replyText) throw new Error('استجابة بدون نص.');
       return replyText;
@@ -1694,7 +1684,7 @@
         onlineChatHistory.push({ role: 'user', content: prompt });
         onlineChatHistory.push({ role: 'assistant', content: finalReply });
         saveOnlineHistory();
-        if (statusPill) statusPill.textContent = '🌐 متصل بـ Groq Proxy';
+        if (statusPill) statusPill.textContent = '🌐 متصل بـ ' + lastUsedProviderLabel;
       } catch (err) {
         if (assistantBubble) {
           assistantBubble.className = 'online-chat-msg error';
