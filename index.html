@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root {
       --cream-bg: #f6efe4;
@@ -394,9 +394,9 @@
 
       <div class="upload-dropzone" id="uploadDropzone" onclick="document.getElementById('lectureFileInput').click()">
         <div class="upload-dropzone-icon">📎</div>
-        <div class="upload-dropzone-title" data-i18n="uploadTitle">اضغط لرفع ملف المحاضرة (PDF أو TXT أو MD)</div>
+        <div class="upload-dropzone-title" data-i18n="uploadTitle">اضغط لرفع ملف المحاضرة (PDF أو TXT أو MD أو صور)</div>
         <div class="upload-dropzone-sub" id="uploadStatusText" data-i18n="uploadSub">أو الصق نص المحاضرة مباشرة في المربع بالأسفل</div>
-        <input type="file" id="lectureFileInput" accept=".pdf,.txt,.md" style="display:none;" onchange="handleLectureFileUpload(event)" />
+        <input type="file" id="lectureFileInput" accept=".pdf,.txt,.md,image/*" multiple style="display:none;" onchange="handleLectureFileUpload(event)" />
       </div>
 
       <div class="field-group" style="margin-bottom: 12px;">
@@ -472,10 +472,10 @@
           <button type="button" class="online-quick-btn" onclick="runOnlineChatAction('flashcards')">🃏 مراجعة سريعة (Q&amp;A)</button>
         </div>
         <div class="online-chat-box" id="onlineAiChatBox">
-          <div class="online-chat-msg assistant">أهلاً بك! ارفع أو الصق نص المحاضرة بالأعلى، ثم استخدم أزرار العمليات السريعة أو اكتب أي سؤال هنا للنقاش مع AI أونلاين.</div>
+          <div class="online-chat-msg assistant">أهلاً بك! ارفع أو الصق نص المحاضرة بالأعلى، ثم استخدم أزرار العمليات السريعة (من المحاضرة فقط) أو اكتب أي سؤال مفتوح هنا.</div>
         </div>
         <div class="online-chat-input-row">
-          <input type="text" id="onlineAiChatInput" placeholder="اسأل AI عن المحاضرة..." onkeydown="if(event.key==='Enter') sendOnlineChatMessage()" />
+          <input type="text" id="onlineAiChatInput" placeholder="اسأل AI عن المحاضرة أو أي سؤال مفتوح..." onkeydown="if(event.key==='Enter') sendOnlineChatMessage()" />
           <button type="button" class="btn-nav primary" id="sendOnlineChatBtn" onclick="sendOnlineChatMessage()">إرسال 💬</button>
         </div>
       </div>
@@ -614,7 +614,7 @@
         restore: '📂 استعادة نسخة',
         saveImage: '🖼️ حفظ النتيجة كصورة',
         genTitle: '📄 إدراج المحاضرة وإعداد الكويز',
-        uploadTitle: 'اضغط لرفع ملف المحاضرة (PDF أو TXT أو MD)',
+        uploadTitle: 'اضغط لرفع ملف المحاضرة (PDF أو TXT أو MD أو صور)',
         uploadSub: 'أو الصق نص المحاضرة مباشرة في المربع بالأسفل',
         quizTitle: 'عنوان الاختبار / اسم المحاضرة',
         lectureText: 'نص المحاضرة (عربي أو إنجليزي)',
@@ -678,7 +678,7 @@
         restore: '📂 Restore',
         saveImage: '🖼️ Save Result as Image',
         genTitle: '📄 Upload Lecture & Setup Quiz',
-        uploadTitle: 'Click to upload lecture file (PDF, TXT, or MD)',
+        uploadTitle: 'Click to upload lecture file (PDF, TXT, MD, or images)',
         uploadSub: 'Or paste the lecture text directly below',
         quizTitle: 'Quiz Title / Lecture Name',
         lectureText: 'Lecture Text (Arabic or English)',
@@ -742,7 +742,7 @@
         restore: '📂 Restaurer',
         saveImage: '🖼️ Enregistrer le résultat',
         genTitle: '📄 Importer un cours & configurer le quiz',
-        uploadTitle: 'Cliquez pour importer un fichier (PDF, TXT ou MD)',
+        uploadTitle: 'Cliquez pour importer un fichier (PDF, TXT, MD ou images)',
         uploadSub: 'Ou collez le texte du cours ci-dessous',
         quizTitle: 'Titre du quiz / Nom du cours',
         lectureText: 'Texte du cours (arabe ou anglais)',
@@ -984,44 +984,97 @@
         .trim();
     }
 
-    function handleLectureFileUpload(event) {
-      var file = event.target && event.target.files && event.target.files[0];
-      if (!file) return;
+    async function extractTextFromImagesViaProxy(dataUrls) {
+      var res = await fetch(ONLINE_AI_PROXY_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'ocr', images: dataUrls })
+      });
+      if (!res.ok) throw new Error('OCR HTTP ' + res.status);
+      var data = await res.json();
+      return (data && data.text ? data.text : '').trim();
+    }
+
+    function fileToDataUrl(file) {
+      return new Promise(function (resolve, reject) {
+        var r = new FileReader();
+        r.onload = function () { resolve(r.result); };
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+    }
+
+    async function renderPdfPageToDataUrl(page) {
+      var viewport = page.getViewport({ scale: 1.5 });
+      var canvas = document.createElement('canvas');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      var ctx = canvas.getContext('2d');
+      await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+      return canvas.toDataURL('image/jpeg', 0.8);
+    }
+
+    async function handleLectureFileUpload(event) {
+      var files = Array.from((event.target && event.target.files) || []);
+      if (!files.length) return;
       var statusEl = document.getElementById('uploadStatusText');
       var titleEl = document.getElementById('quizTitleInput');
-      if (titleEl) {
-        titleEl.value = cleanFileTitle(file.name);
+      var textEl = document.getElementById('lectureTextInput');
+
+      if (titleEl && !titleEl.value.trim()) {
+        titleEl.value = cleanFileTitle(files[0].name);
         titleEl.dispatchEvent(new Event('input', { bubbles: true }));
       }
+
+      var imageFiles = files.filter(function (f) { return f.type && f.type.startsWith('image/'); });
+      if (imageFiles.length) {
+        statusEl.textContent = 'جاري قراءة النص من الصور عبر AI...';
+        try {
+          var urls = await Promise.all(imageFiles.slice(0, 5).map(fileToDataUrl));
+          var ocrText = await extractTextFromImagesViaProxy(urls);
+          textEl.value = (textEl.value ? textEl.value + '\n\n' : '') + ocrText;
+          statusEl.textContent = 'تم استخراج النص من ' + imageFiles.length + ' صورة بنجاح!';
+        } catch (err) {
+          statusEl.textContent = 'تعذر قراءة الصورة: ' + (err && err.message ? err.message : err);
+        }
+        event.target.value = '';
+        return;
+      }
+
+      var file = files[0];
       if (file.name.toLowerCase().endsWith('.pdf') && window.pdfjsLib) {
         statusEl.textContent = 'جاري استخراج النص...';
-        file.arrayBuffer().then(function (ab) {
-          return pdfjsLib.getDocument({ data: ab }).promise;
-        }).then(function (pdf) {
-          var chain = Promise.resolve();
+        try {
+          var ab = await file.arrayBuffer();
+          var pdf = await pdfjsLib.getDocument({ data: ab }).promise;
           var fullText = '';
           for (var i = 1; i <= pdf.numPages; i++) {
-            (function (pn) {
-              chain = chain.then(function () {
-                return pdf.getPage(pn).then(function (page) {
-                  return page.getTextContent().then(function (content) {
-                    fullText += content.items.map(function (it) { return it.str; }).join(' ') + '\n\n';
-                  });
-                });
-              });
-            })(i);
+            var page = await pdf.getPage(i);
+            var content = await page.getTextContent();
+            var pageText = content.items.map(function (it) { return it.str; }).join(' ').trim();
+            if (pageText.length > 20) fullText += pageText + '\n\n';
           }
-          return chain.then(function () {
-            document.getElementById('lectureTextInput').value = fullText.trim();
+          if (fullText.trim().length < 50) {
+            statusEl.textContent = 'الـ PDF مصور! جاري تحويل الصفحات وقراءتها عبر AI...';
+            var maxPages = Math.min(pdf.numPages, 5);
+            var pageUrls = [];
+            for (var p = 1; p <= maxPages; p++) {
+              var pg = await pdf.getPage(p);
+              pageUrls.push(await renderPdfPageToDataUrl(pg));
+            }
+            fullText = await extractTextFromImagesViaProxy(pageUrls);
+            statusEl.textContent = 'تم استخراج النص من ' + maxPages + ' صفحة مصورة بنجاح!';
+          } else {
             statusEl.textContent = 'تم استخراج النص بنجاح (' + pdf.numPages + ' صفحة)';
-          });
-        }).catch(function () {
-          statusEl.textContent = 'تعذر قراءة PDF، جرب نسخ النص.';
-        });
+          }
+          textEl.value = fullText.trim();
+        } catch (err) {
+          statusEl.textContent = 'تعذر قراءة PDF: ' + (err && err.message ? err.message : err);
+        }
       } else {
         var reader = new FileReader();
         reader.onload = function (e) {
-          document.getElementById('lectureTextInput').value = e.target.result;
+          textEl.value = e.target.result;
           statusEl.textContent = 'تم استخراج النص بنجاح';
         };
         reader.readAsText(file);
@@ -1210,7 +1263,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: controller.signal,
-          body: JSON.stringify({ text: rawText.slice(0, 14000), mode: mode, count: count, difficulty: difficulty })
+          body: JSON.stringify({ text: rawText.slice(0, 14000), mode: mode, count: count, difficulty: difficulty, strictLectureOnly: true })
         });
         if (!res.ok) throw new Error('Proxy HTTP ' + res.status);
         var data = await res.json();
@@ -1542,6 +1595,7 @@
     var onlineChatHistory = [];
     var isStreamingOnlineChat = false;
     var lastOnlineLectureTitle = '';
+    var pendingQuickActionStrict = false;
     var ONLINE_HISTORY_KEY = 'quizme_online_chat_history_v1';
 
     function saveOnlineHistory() {
@@ -1609,6 +1663,7 @@
 
     function clearOnlineAiChat() {
       onlineChatHistory = [];
+      pendingQuickActionStrict = false;
       var box = document.getElementById('onlineAiChatBox');
       if (box) box.innerHTML = '<div class="online-chat-msg assistant">تم مسح الشات. يمكنك بدء سؤال جديد أو اختيار عملية سريعة.</div>';
     }
@@ -1622,11 +1677,12 @@
         flashcards: 'اعمل لي 6 بطاقات مراجعة سريعة (سؤال وجواب مختصر) من المحاضرة.'
       };
       var input = document.getElementById('onlineAiChatInput');
+      pendingQuickActionStrict = true;
       if (input) input.value = prompts[action] || prompts.summarize;
       sendOnlineChatMessage();
     }
 
-    async function fetchOnlineChatOnce(payloadMessages, lectureChunk, promptText, timeoutMs) {
+    async function fetchOnlineChatOnce(payloadMessages, lectureChunk, promptText, strictLectureOnly, timeoutMs) {
       var controller = new AbortController();
       var timeoutId = setTimeout(function () { controller.abort(new DOMException('Timeout', 'AbortError')); }, timeoutMs || 90000);
       try {
@@ -1634,7 +1690,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: controller.signal,
-          body: JSON.stringify({ action: 'chat', text: lectureChunk, messages: payloadMessages, prompt: promptText })
+          body: JSON.stringify({ action: 'chat', text: lectureChunk, messages: payloadMessages, prompt: promptText, strictLectureOnly: !!strictLectureOnly })
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         var data = await res.json();
@@ -1654,6 +1710,9 @@
       var prompt = (input && input.value ? input.value : '').trim();
       if (!prompt) return;
 
+      var strictMode = pendingQuickActionStrict;
+      pendingQuickActionStrict = false;
+
       var fullLectureText = (document.getElementById('lectureTextInput') && document.getElementById('lectureTextInput').value || '').trim();
       var title = (document.getElementById('quizTitleInput') && document.getElementById('quizTitleInput').value || '').trim();
       if (title && title !== lastOnlineLectureTitle) {
@@ -1670,10 +1729,13 @@
       if (statusPill) statusPill.textContent = '⏳ جاري الرد...';
 
       try {
-        var payloadMessages = [{ role: 'system', content: 'You are a helpful university Pharmacy tutor. Answer concisely in Arabic while keeping scientific/drug terms in English.' }];
-        if (fullLectureText) payloadMessages.push({ role: 'system', content: 'Lecture Title: ' + (title || 'Untitled') + '\nLecture Text:\n' + fullLectureText.slice(0, 6000) });
+        var systemMsg = strictMode
+          ? 'You are a strict closed-book Pharmacy tutor. Answer ONLY from the provided Lecture Text. Do NOT add outside drugs, doses, guidelines, or assumptions. If a requested item is not explicitly in the lecture, say "غير مذكور في المحاضرة". Keep scientific/drug terms in English.'
+          : 'You are a helpful university Pharmacy tutor. Prioritize the provided Lecture Text when available, and you may answer open questions or add broader context when asked. Answer concisely in Arabic while keeping scientific/drug terms in English.';
+        var payloadMessages = [{ role: 'system', content: systemMsg }];
+        if (fullLectureText) payloadMessages.push({ role: 'system', content: 'Lecture Title: ' + (title || 'Untitled') + '\nLecture Text:\n' + fullLectureText.slice(0, 8000) });
         payloadMessages = payloadMessages.concat(onlineChatHistory.slice(-6), [{ role: 'user', content: prompt }]);
-        var finalReply = await fetchOnlineChatOnce(payloadMessages, fullLectureText.slice(0, 6000), prompt, 90000);
+        var finalReply = await fetchOnlineChatOnce(payloadMessages, fullLectureText.slice(0, 8000), prompt, strictMode, 90000);
         if (assistantBubble) assistantBubble.textContent = finalReply;
         onlineChatHistory.push({ role: 'user', content: prompt });
         onlineChatHistory.push({ role: 'assistant', content: finalReply });
