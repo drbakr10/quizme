@@ -111,6 +111,19 @@
     .stat-box-title { font-size: 0.85rem; color: var(--text-muted); font-weight: 700; }
     .stat-box-val { font-size: 1.5rem; font-weight: 700; color: var(--brown-main); }
     .stat-box-sub { font-size: 0.82rem; color: var(--text-muted); }
+    .stats-side-col { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .reset-level-btn {
+      padding: 5px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--danger-border);
+      background: var(--danger-bg);
+      color: var(--danger);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .reset-level-btn:hover { filter: brightness(0.95); transform: translateY(-1px); }
     .baby-badge { background: var(--baby-blue-soft); color: var(--baby-blue-deep); border: 1px solid var(--baby-blue); padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
     .pomo-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; flex-wrap: wrap; }
     .pomo-mode-tabs { display: flex; gap: 6px; margin-bottom: 4px; align-items: center; flex-wrap: wrap; }
@@ -266,7 +279,10 @@
           <div class="stat-box-val" id="avgScoreDisplay">0%</div>
           <div class="stat-box-sub" id="totalQuizzesDisplay" data-i18n="quizzesCompleted">0 اختبارات مكتملة</div>
         </div>
-        <div class="baby-badge" id="bestStreakBadge">0% 🏆</div>
+        <div class="stats-side-col">
+          <div class="baby-badge" id="bestStreakBadge">0% 🏆</div>
+          <button type="button" class="reset-level-btn" id="resetLevelBtn" onclick="resetLevelProgress()" data-i18n="resetLevel">🗑️ حذف المستوى</button>
+        </div>
       </div>
       <div class="widget-card" style="flex-direction: column; align-items: stretch;">
         <div class="pomo-box">
@@ -513,6 +529,9 @@
         installApp: 'تثبيت التطبيق',
         statsTitle: '🏆 ملخص مستواك',
         quizzesCompleted: '0 اختبارات مكتملة',
+        resetLevel: '🗑️ حذف المستوى',
+        resetLevelConfirm: 'هل أنت متأكد من حذف المستوى وسجل الاختبارات المكتملة فقط؟ لن يتم مسح الشات أو المحاضرات.',
+        levelResetDone: 'تم حذف المستوى والاختبارات المكتملة',
         edit: '⚙️ تعديل',
         start: 'ابدأ',
         stop: 'إيقاف',
@@ -579,6 +598,9 @@
         installApp: 'Install App',
         statsTitle: '🏆 Your Stats',
         quizzesCompleted: '0 quizzes completed',
+        resetLevel: '🗑️ Reset Level',
+        resetLevelConfirm: 'Reset your level and completed quizzes only? Chat history and lectures will stay untouched.',
+        levelResetDone: 'Level and completed quizzes reset',
         edit: '⚙️ Edit',
         start: 'Start',
         stop: 'Stop',
@@ -645,6 +667,9 @@
         installApp: 'Installer',
         statsTitle: '🏆 Vos statistiques',
         quizzesCompleted: '0 quiz terminés',
+        resetLevel: '🗑️ Réinitialiser',
+        resetLevelConfirm: 'Réinitialiser le niveau et les quiz terminés uniquement ? Le chat et les cours seront conservés.',
+        levelResetDone: 'Niveau et quiz terminés réinitialisés',
         edit: '⚙️ Modifier',
         start: 'Démarrer',
         stop: 'Arrêter',
@@ -774,6 +799,16 @@
 
     function savePrefs() { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); }
     function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); }
+
+    function resetLevelProgress() {
+      if (!confirm(t('resetLevelConfirm'))) return;
+      appData.history = [];
+      saveData();
+      updateDashboardStats();
+      var pngBtn = document.getElementById('exportResultPngBtn');
+      if (pngBtn) pngBtn.style.display = 'none';
+      showToast(t('levelResetDone'));
+    }
 
     function applyPreferences() {
       document.body.classList.toggle('dark-mode', !!prefs.dark);
@@ -907,13 +942,23 @@
     var ONLINE_AI_PROXY_URL = WORKER_PROXY_URLS[0].url;
     var lastUsedProviderLabel = 'Groq Proxy';
 
-    async function fetchProxyWithFallback(payload, timeoutMs) {
-      var limitMs = timeoutMs || 16000;
+  async function fetchProxyWithFallback(payload, timeoutMs) {
+      var totalBudgetMs = timeoutMs || 60000;
+      var perAttemptCapMs = 18000;
+      var deadline = Date.now() + totalBudgetMs;
       var lastErr = null;
+
       for (var i = 0; i < WORKER_PROXY_URLS.length; i++) {
+        var remainingMs = deadline - Date.now();
+        if (remainingMs <= 0) break;
+
         var entry = WORKER_PROXY_URLS[i];
+        var attemptMs = Math.min(perAttemptCapMs, remainingMs);
         var controller = new AbortController();
-        var timer = setTimeout(function () { controller.abort(new DOMException('Timeout', 'AbortError')); }, limitMs);
+        var timer = setTimeout(function () {
+          controller.abort(new DOMException('Attempt timeout', 'AbortError'));
+        }, attemptMs);
+
         try {
           var res = await fetch(entry.url, {
             method: 'POST',
@@ -922,10 +967,12 @@
             body: JSON.stringify(payload)
           });
           clearTimeout(timer);
+
           if (res.ok) {
             lastUsedProviderLabel = entry.label;
             return { res: res, provider: entry.label };
           }
+
           var err = new Error('Proxy HTTP ' + res.status + ' (' + entry.label + ')');
           err.status = res.status;
           if (res.status === 404 && payload && payload.action === 'ocr') {
@@ -937,7 +984,8 @@
           lastErr = err;
         }
       }
-      throw lastErr || new Error('All workers failed');
+
+      throw lastErr || new Error('All workers failed or total timeout exceeded');
     }
 
     function formatOcrErrorMessage(err) {
