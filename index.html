@@ -70,8 +70,38 @@
     @keyframes splashBar { 0% { transform: translateX(-120%); } 100% { transform: translateX(340%); } }
 
     #celebrationCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 9500; }
-    .celebration-toast { position: fixed; top: 22px; left: 50%; transform: translateX(-50%) translateY(-120px); z-index: 9600; background: linear-gradient(135deg, #4a2e1b, #0284c7); color: #fff; padding: 12px 24px; border-radius: 999px; font-weight: 700; font-size: 1rem; box-shadow: 0 12px 30px rgba(0,0,0,0.28); border: 2px solid #bae6fd; transition: transform 0.45s cubic-bezier(0.22,1,0.36,1); display: flex; align-items: center; gap: 10px; }
-    .celebration-toast.show { transform: translateX(-50%) translateY(0); }
+    .celebration-toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translate3d(-50%, -180%, 0);
+      z-index: 9600;
+      background: linear-gradient(135deg, #4a2e1b, #0284c7);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      max-width: calc(100vw - 24px);
+      width: max-content;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+      border: 2px solid #bae6fd;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, visibility 0.25s ease;
+    }
+    .celebration-toast.show {
+      transform: translate3d(-50%, 0, 0);
+      opacity: 1;
+      visibility: visible;
+    }
 
     .header { background: linear-gradient(135deg, #5c3a21 0%, #7a4e2d 62%, #4a2e1b 100%); color: #faf6ef; padding: 16px 24px 20px; border-bottom: 4px solid var(--baby-blue); box-shadow: 0 6px 22px rgba(54,34,20,0.18); }
     body.dark-mode .header { background: linear-gradient(135deg, #24170f 0%, #382418 65%, #1c120c 100%); }
@@ -1582,11 +1612,16 @@
     function openGuideModal() { var m = document.getElementById('guideModalBackdrop'); if (m) m.classList.add('open'); }
     function closeGuideModal() { var m = document.getElementById('guideModalBackdrop'); if (m) m.classList.remove('open'); }
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeGuideModal(); if (typeof closeChatHistoryModal === 'function') closeChatHistoryModal(); } });
+    var toastTimer = null;
     function showToast(msg) {
       var toast = document.getElementById('celebrationToast');
+      if (!toast) return;
       document.getElementById('celebrationToastText').textContent = msg;
       toast.classList.add('show');
-      setTimeout(function () { toast.classList.remove('show'); }, 3300);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () {
+        toast.classList.remove('show');
+      }, 3300);
     }
 
     applyPreferences();
