@@ -1679,7 +1679,7 @@
         var payloadMessages = [{ role: 'system', content: systemMsg }];
         if (fullLectureText) payloadMessages.push({ role: 'system', content: 'Lecture Title: ' + (title || 'Untitled') + '\nLecture Text:\n' + fullLectureText.slice(0, 8000) });
         payloadMessages = payloadMessages.concat(onlineChatHistory.slice(-6), [{ role: 'user', content: prompt }]);
-        var finalReply = await fetchOnlineChatOnce(payloadMessages, fullLectureText.slice(0, 8000), prompt, strictMode, 40000);
+        var finalReply = await fetchOnlineChatOnce(payloadMessages, fullLectureText.slice(0, 8000), prompt, strictMode, 60000);
         if (assistantBubble) assistantBubble.textContent = finalReply;
         onlineChatHistory.push({ role: 'user', content: prompt });
         onlineChatHistory.push({ role: 'assistant', content: finalReply });
